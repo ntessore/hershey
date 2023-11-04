@@ -1,0 +1,73 @@
+meta:
+  family: Hershey Sans
+  subfamily: Regular
+  version: 1.0.0
+  weight: regular
+  designer: Dr. Allen Vincent Hershey
+metrics:
+  em: 32
+  size: 21
+  baseline: 9
+  width: 1.25
+characters:
+  501-526: "A-Z"  # UPPERCASE SIMPLEX ROMAN PRINCIPAL SIZE
+  527-550: "Α-Ρ,Σ-Ω"  # UPPERCASE SIMPLEX GREEK PRINCIPAL SIZE
+  583: "∇"  # NABLA
+  601-626: "a-z"  # LOWERCASE SIMPLEX ROMAN PRINCIPAL SIZE
+  627-650: "α-ρ,σ-ω"  # LOWERCASE SIMPLEX GREEK PRINCIPAL SIZE
+  700-709: "0-9"  # NUMERALS SIMPLEX ROMAN PRICIPAL SIZE
+  710: "."  # PERIOD
+  711: ","  # COMMA
+  712: ":"  # COLON
+  713: ";"  # SEMICOLON
+  714: "!"  # EXCLAMATION
+  715: "?"  # INTERROGATION
+  716: "'"  # PRIME
+  717: '"'  # SECOND
+  718: "°"  # DEGREE
+  719: "$"  # DOLLAR
+  720: "/"  # SOLIDUS
+  721: "("  # LEFT PARENTHESIS
+  722: ")"  # RIGHT PARENTHESIS
+  723: "|"  # BAR
+  724: ["-", "−"]  # DIFFERENCE
+  725: "+"  # SUM
+  726: "="  # EQUALITY
+  727: ["×", "⨯"]  # CROSS
+  728: "*"  # ASTERISK
+  729: "·"  # DOT
+  730: "‘"  # LEFT QUOTATION
+  731: "’"  # RIGHT QUOTATION
+  732: "→"  # ARROW
+  733: "#"  # NUMBER
+  734: "&"  # AMPERSAND
+  735: "⌑"  # LOZENGE
+  737: "∥"  # PARALLEL
+  738: "⟂"  # PERPENDICULAR
+  739: "∠"  # ANGLE
+  740: "∴"  # CONCLUSION
+  741: ["♠", "♤"]  # SPADE
+  742: ["♥", "♡"]  # HEART
+  743: ["♦", "♢"]  # DIAMOND
+  744: ["♣", "♧"]  # CLUB
+  745: "☘"  # SHAMROCK
+  746: "⚜"  # FLEUR DE LIS
+  750:  # DRIZZLE
+  751:  # RAIN
+  752:  # SNOW
+  753:  # SURFACE COLD FRONT
+  754:  # SURFACE WARM FRONT
+  755:  # 50 KNOT FLAG
+  756:  # UPPER COLD FRONT
+  757:  # UPPER WARM FRONT
+  758:  # CUMULO
+  759:  # ALTO
+  760:  # ALTO
+  761:  # CIRRO
+  762:  # LEFT CIRROSTRATO
+  763:  # RIGHT CIRROSTRATO
+  764:  # SAND
+  765:  # GLAZE
+  766: "∞"  # HAZE
+  767:  # THUNDERSTORM
+  768:  # HURRICANE
