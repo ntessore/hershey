@@ -2,7 +2,7 @@
 
 Usage::
 
-    mkfont fonts/cartographic.yml characters/{default.yml,additions.yml}
+    mkfont fonts/simplex.yml
 
 """
 
@@ -16,6 +16,35 @@ import fontforge
 EM = 1000
 
 
+def format_ranges(characters):
+    """Format a set of character codes as ranges."""
+
+    chars = sorted(characters)
+    if not chars:
+        return ""
+    out = str(chars[0])
+    start = stop = chars[0]
+    for char in chars[1:]:
+        if char == stop + 1:
+            stop += 1
+        else:
+            if stop == start:
+                pass
+            elif stop == start + 1:
+                out += f",{stop}"
+            else:
+                out += f"-{stop}"
+            out += f",{char}"
+            start = stop = char
+    if stop == start:
+        pass
+    elif stop == start + 1:
+        out += f",{stop}"
+    else:
+        out += f"-{stop}"
+    return out
+
+
 def draw(pen, strokes, left, baseline, unit):
     """Draw a sequence of strokes with a glyph pen."""
 
@@ -27,109 +56,155 @@ def draw(pen, strokes, left, baseline, unit):
         pen.endPath()
 
 
-def iter_chars(char, uni):
-    """Expand and iterate over character mapping."""
+def make_charmap(characters):
+    """Make character map.
 
-    if isinstance(char, str) and "-" in char:
-        char1, char2 = char.split("-", 1)
-        chars = range(int(char1), int(char2) + 1)
-        unis = []
-        for urange in uni.split(","):
-            uni1, uni2 = urange.split("-", 1)
-            unis += list(range(ord(uni1), ord(uni2) + 1))
-        yield from zip(chars, unis, strict=True)
-    elif isinstance(char, int):
-        if uni is None:
-            return
-        if isinstance(uni, str):
-            yield char, ord(uni)
-        elif isinstance(uni, list):
-            for u in uni:
-                if isinstance(u, int):
-                    yield char, u
-                elif isinstance(u, str):
-                    yield char, ord(u)
-                else:
-                    raise TypeError("unicode list must be int or character")
+    Expands character ranges and turns strings into code points.
+
+    """
+
+    charmap = {}
+    for char, code in characters.items():
+        if isinstance(char, str) and "-" in char:
+            char1, char2 = char.split("-", 1)
+            chars = range(int(char1), int(char2) + 1)
+            codes = []
+            for urange in code.split(","):
+                code1, code2 = urange.split("-", 1)
+                codes += list(range(ord(code1), ord(code2) + 1))
+            for char, code in zip(chars, codes, strict=True):
+                charmap[char] = code
+        elif isinstance(char, int):
+            if code is None:
+                charmap[char] = code
+            elif isinstance(code, int):
+                charmap[char] = code
+            elif isinstance(code, str):
+                charmap[char] = ord(code)
+            elif isinstance(code, list):
+                for c in code:
+                    if isinstance(c, int):
+                        charmap[char] = c
+                    elif isinstance(c, str):
+                        charmap[char] = ord(c)
+                    else:
+                        msg = "charmap values must be int or char"
+                        raise TypeError(msg)
+            else:
+                msg = "charmap values must be int, char or list of char"
+                raise TypeError(msg)
         else:
-            raise TypeError("unicode must be character or list of characters")
-    else:
-        raise TypeError("character must be int or a range XXX-YYY")
+            msg = "charmap keys must be int or a range XXX-YYY"
+            raise TypeError(msg)
+    return charmap
 
 
 # make sure enough filenames are given
-if len(sys.argv) < 3:
-    print("usage: makefont FONT SPEC CHAR [CHAR ...]", file=sys.stderr)
+if len(sys.argv) < 2:
+    print("usage: makefont SPECFILE", file=sys.stderr)
     sys.exit(1)
 
-# get arguments from command line
-specfile, *charfiles = sys.argv[1:]
-
 # load font spec
-with open(specfile, "rb") as fp:
+with open(sys.argv[1], "rb") as fp:
     spec = yaml.safe_load(fp)
-
-# load character sets
-charset = {}
-for charfile in charfiles:
-    with open(charfile, "rb") as fp:
-        _charset = yaml.safe_load(fp)
-    if dup := charset.keys() & _charset.keys():
-        print(
-            "ERROR: duplicate characters:",
-            ", ".join(map(str, dup)),
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    charset.update(_charset)
-    del _charset
 
 # the font family to generate
 family = spec["meta"]["family"]
-subfamily = spec["meta"]["subfamily"]
+style = spec["meta"]["style"]
 version = spec["meta"]["version"]
-weight = spec["meta"]["weight"]
 designer = spec["meta"]["designer"]
 
-# generate the associated postscript name
-# this will also be the output file name
-psname = "".join(family.split()) + "-" + "".join(subfamily.split())
-
-# retrieve font metrics for drawing
+# font metrics for drawing
 size = spec["metrics"]["size"]
 unit = EM / spec["metrics"]["em"]
 baseline = spec["metrics"]["baseline"]
-width = spec["metrics"]["width"]
+
+# font weights to generate
+weights = spec["weights"]
 
 # character map of the font
+charmap = make_charmap(spec["charmap"])
+
+# character glyphs
 characters = spec["characters"]
 
-# create the new font and set metadata
-font = fontforge.font()
-font.em = EM
-font.weight = weight
-font.strokedfont = 1
-font.strokewidth = width * unit
+# checks on character mapping
+missing = charmap.keys() - characters.keys()
+unused = characters.keys() - charmap.keys()
 
-# set up names
-font.appendSFNTName("English (US)", "Family", family)
-font.appendSFNTName("English (US)", "SubFamily", subfamily)
-font.appendSFNTName("English (US)", "Fullname", family + " " + subfamily)
-font.appendSFNTName("English (US)", "PostScriptName", psname)
-font.appendSFNTName("English (US)", "Version", "Version " + version)
-font.appendSFNTName("English (US)", "Designer", designer)
-font.appendSFNTName("English (US)", "UniqueID", psname + "-v" + version)
+if missing:
+    print(
+        "ERROR: missing characters:", format_ranges(missing),
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
-# for each set of characters, draw the stroked font
-for chars, mapped in characters.items():
-    for char, uni in iter_chars(chars, mapped):
-        print(f"-- {char} -> {uni} [{chr(uni)}] --", flush=True)
-        (left, right), *strokes = charset[char]
+if unused:
+    print(
+        "WARNING: unused characters:", format_ranges(unused),
+        file=sys.stderr,
+    )
+
+print(f"# {family}\n")
+print(f"characters: {len(characters)}")
+print()
+
+# generate font for each weight
+for weight, width in weights.items():
+
+    # name of font (weight and style)
+    if weight.lower() == "regular":
+        subfamily = style
+    elif style.lower() == "regular":
+        subfamily = weight
+    else:
+        subfamily = weight + " " + style
+
+    # generate the associated postscript name
+    # this will also be the output file name
+    psname = "".join(family.split()) + "-" + "".join(subfamily.split())
+
+    # other names
+    fullname = family + " " + subfamily
+    uniqueid = psname + "-v" + version
+
+    # create the new font and set metadata
+    font = fontforge.font()
+    font.em = EM
+    font.weight = weight
+    font.strokedfont = 1
+    font.strokewidth = width * unit
+
+    # set up names
+    font.appendSFNTName("English (US)", "Family", family)
+    font.appendSFNTName("English (US)", "SubFamily", subfamily)
+    font.appendSFNTName("English (US)", "Fullname", fullname)
+    font.appendSFNTName("English (US)", "PostScriptName", psname)
+    font.appendSFNTName("English (US)", "Version", "Version " + version)
+    font.appendSFNTName("English (US)", "Designer", designer)
+    font.appendSFNTName("English (US)", "UniqueID", uniqueid)
+
+    print(f"## {fullname}\n")
+
+    # for each set of characters, draw the stroked font
+    for char, uni in charmap.items():
+        if uni is None:
+            print(f"- {char} ->", flush=True)
+            continue
+        print(f"- {char} -> {uni} [{chr(uni)}]", flush=True)
+        (left, right), *strokes = characters[char]
         glyph = font.createChar(uni)
         pen = glyph.glyphPen()
         draw(pen, strokes, left, baseline, unit)
         glyph.width = math.ceil((right - left) * unit)
         glyph.stroke("circular", width * unit)
+        glyph.manualHints = True
 
-# done, write font to file
-font.generate(psname + ".ttf")
+    # print some diagnostics
+    print()
+    print("cap height (nominal):", size * unit)
+    print("cap height (actual):", font.capHeight)
+    print()
+
+    # done, write font to file
+    font.generate(psname + ".ttf")
