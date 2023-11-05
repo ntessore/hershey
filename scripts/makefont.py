@@ -2,12 +2,12 @@
 
 Usage::
 
-    makefont fonts/simplex.yml
+    makefont sources/simplex.yml
 
 """
 
 import argparse
-import os
+import os.path
 import math
 import sys
 import yaml
@@ -127,11 +127,24 @@ args = parser.parse_args()
 with open(args.source, "rb") as fp:
     spec = yaml.safe_load(fp)
 
+# font metadata
+meta = spec["meta"]
+
 # the font family to generate
-family = spec["meta"]["family"]
-style = spec["meta"]["style"]
-version = spec["meta"]["version"]
-designer = spec["meta"]["designer"]
+family = meta["family"]
+style = meta["style"]
+version = meta["version"]
+designer = meta["designer"]
+license_file = meta["license-file"]
+vendor_url = meta["vendor-url"]
+
+# read license text from file
+if not os.path.isabs(license_file):
+    license_file = os.path.normpath(
+        os.path.join(os.path.dirname(args.source), license_file)
+    )
+with open(license_file) as fp:
+    license_text = fp.read()
 
 # font metrics for drawing
 size = spec["metrics"]["size"]
@@ -201,6 +214,8 @@ for weight, width in weights.items():
     font.appendSFNTName("English (US)", "PostScriptName", psname)
     font.appendSFNTName("English (US)", "Version", "Version " + version)
     font.appendSFNTName("English (US)", "Designer", designer)
+    font.appendSFNTName("English (US)", "License", license_text)
+    font.appendSFNTName("English (US)", "Vendor URL", vendor_url)
     font.appendSFNTName("English (US)", "UniqueID", uniqueid)
 
     print(f"## {fullname}\n")

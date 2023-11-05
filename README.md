@@ -1,4 +1,4 @@
-# Hershey font sources
+# Hershey Fonts
 
 ## Acknowledgements
 
@@ -13,7 +13,7 @@ The format of the Font data in this distribution was originally created by
     Billerica, MA 01821
     (mit-eddie!ci-dandelion!hurt)
 
-The distribution of the font data was originally created by Peter Holzmann for
+The original distribution of the font data was created by Peter Holzmann for
 Volume 4, Issue 42 of the "mod.sources" Usenet newsgroup.  The original message
 header of the attachment named "part1" reads as follows:
 
@@ -35,6 +35,6 @@ header of the attachment named "part1" reads as follows:
     UUCP: {hplabs!hpdsd,pyramid}!octopus!pete
     Phone: 408/996-7746
 
-The original archive is extracted in the "origin" folder.  More information,
-acknowledgements, and terms for redistribution are found in the enclosed README
-file.
+The original distribution is extracted in the "sources/origin" folder.  More
+information, acknowledgements, and terms for redistribution are found in the
+contained README file.

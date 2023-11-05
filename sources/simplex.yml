@@ -3,6 +3,8 @@ meta:
   style: Regular
   version: 1.0.0
   designer: Dr. Allen Vincent Hershey
+  license-file: ../LICENSE
+  vendor-url: https://github.com/ntessore/hershey-fonts
 metrics:
   em: 32
   size: 21
