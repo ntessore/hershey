@@ -2,10 +2,12 @@
 
 Usage::
 
-    mkfont fonts/simplex.yml
+    makefont fonts/simplex.yml
 
 """
 
+import argparse
+import os
 import math
 import sys
 import yaml
@@ -102,13 +104,27 @@ def make_charmap(characters):
     return charmap
 
 
-# make sure enough filenames are given
-if len(sys.argv) < 2:
-    print("usage: makefont SPECFILE", file=sys.stderr)
-    sys.exit(1)
+# construct the command line parser
+parser = argparse.ArgumentParser(prog="makefont")
+parser.add_argument(
+    "source",
+    help="file with YAML font specification",
+)
+parser.add_argument(
+    "-P",
+    "--prefix",
+    help="directory prefix for font files",
+)
+parser.add_argument(
+    "-f",
+    "--format",
+    default="ttf",
+    help="generate font files in this format",
+)
+args = parser.parse_args()
 
 # load font spec
-with open(sys.argv[1], "rb") as fp:
+with open(args.source, "rb") as fp:
     spec = yaml.safe_load(fp)
 
 # the font family to generate
@@ -210,4 +226,8 @@ for weight, width in weights.items():
     print()
 
     # done, write font to file
-    font.generate(psname + ".ttf")
+    if args.prefix:
+        basename = os.path.join(args.prefix, psname)
+    else:
+        basename = psname
+    font.generate(basename + "." + args.format)
