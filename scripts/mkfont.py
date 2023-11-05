@@ -53,7 +53,10 @@ def draw(pen, strokes, left, baseline, unit):
         pen.moveTo((x - left) * unit, (baseline - y) * unit)
         for x, y in stroke[1:]:
             pen.lineTo((x - left) * unit, (baseline - y) * unit)
-        pen.endPath()
+        if stroke[0] == stroke[-1]:
+            pen.closePath()
+        else:
+            pen.endPath()
 
 
 def make_charmap(characters):
@@ -74,7 +77,7 @@ def make_charmap(characters):
                 codes += list(range(ord(code1), ord(code2) + 1))
             for char, code in zip(chars, codes, strict=True):
                 charmap[char] = code
-        elif isinstance(char, int):
+        elif isinstance(char, (int, str)):
             if code is None:
                 charmap[char] = code
             elif isinstance(code, int):
@@ -94,7 +97,7 @@ def make_charmap(characters):
                 msg = "charmap values must be int, char or list of char"
                 raise TypeError(msg)
         else:
-            msg = "charmap keys must be int or a range XXX-YYY"
+            msg = "charmap keys must be int or str"
             raise TypeError(msg)
     return charmap
 
@@ -192,8 +195,8 @@ for weight, width in weights.items():
             print(f"- {char} ->", flush=True)
             continue
         print(f"- {char} -> {uni} [{chr(uni)}]", flush=True)
-        (left, right), *strokes = characters[char]
-        glyph = font.createChar(uni)
+        (left, right, *pars), *strokes = characters[char]
+        glyph = font.createChar(uni, str(char))
         pen = glyph.glyphPen()
         draw(pen, strokes, left, baseline, unit)
         glyph.width = math.ceil((right - left) * unit)
