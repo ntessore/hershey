@@ -68,49 +68,6 @@ def draw(pen, stroke, left, baseline, unit, stretch):
         pen.endPath()
 
 
-def make_charmap(characters):
-    """Make character map.
-
-    Expands character ranges and turns strings into code points.
-
-    """
-
-    charmap = {}
-    for char, code in characters.items():
-        if isinstance(char, str) and "-" in char:
-            char1, char2 = char.split("-", 1)
-            chars = range(int(char1), int(char2) + 1)
-            codes = []
-            for urange in code.split(","):
-                code1, code2 = urange.split("-", 1)
-                codes += list(range(ord(code1), ord(code2) + 1))
-            for char, code in zip(chars, codes, strict=True):
-                charmap[char] = code
-        elif isinstance(char, (int, str)):
-            if code is None:
-                charmap[char] = code
-            elif isinstance(code, int):
-                charmap[char] = code
-            elif isinstance(code, str):
-                charmap[char] = ord(code)
-            elif isinstance(code, list):
-                for c in code:
-                    if isinstance(c, int):
-                        charmap[char] = c
-                    elif isinstance(c, str):
-                        charmap[char] = ord(c)
-                    else:
-                        msg = "charmap values must be int or char"
-                        raise TypeError(msg)
-            else:
-                msg = "charmap values must be int, char or list of char"
-                raise TypeError(msg)
-        else:
-            msg = "charmap keys must be int or str"
-            raise TypeError(msg)
-    return charmap
-
-
 # construct the command line parser
 parser = argparse.ArgumentParser(prog="makefont")
 parser.add_argument(
@@ -170,10 +127,13 @@ if args.weight:
     weights = {weight: weights[weight] for weight in args.weight}
 
 # character map of the font
-charmap = make_charmap(spec["charmap"])
+charmap = spec["charmap"]
 
 # character glyphs
 characters = spec["characters"]
+
+# character substitutions
+alternates = spec.get("alternates", {})
 
 # checks on character mapping
 missing = charmap.keys() - characters.keys()
@@ -215,6 +175,8 @@ for weight, width in weights.items():
     fullname = family + " " + subfamily
     uniqueid = psname + "-v" + version
 
+    print(f"## {fullname}\n")
+
     # create the new font and set metadata
     font = fontforge.font()
     font.em = EM
@@ -236,17 +198,12 @@ for weight, width in weights.items():
     font.appendSFNTName("English (US)", "Vendor URL", vendor_url)
     font.appendSFNTName("English (US)", "UniqueID", uniqueid)
 
-    print(f"## {fullname}\n")
-
     # for each set of characters, draw the stroked font
-    for char, uni in charmap.items():
-        if uni is None:
-            print(f"- {char} ->", flush=True)
-            continue
-        print(f"- {char} -> {uni} [{chr(uni)}]", flush=True)
-        [left, right], *strokes = characters[char]
+    for char, data in characters.items():
+        print(f"- drawing {char}", flush=True)
+        [left, right], *strokes = data
         buffer = fontforge.layer()
-        glyph = font.createChar(uni, str(char))
+        glyph = font.createChar(-1, str(char))
         pen = glyph.glyphPen()
         stroke_args = ("circular", font.strokewidth * width)
         stroke_kwds = dict(
@@ -273,15 +230,86 @@ for weight, width in weights.items():
         glyph.manualHints = True
         glyph.width = math.ceil((right - left) * unit)
 
+    # map characters to unicode points
+    unicode = {}
+    for char, mapped in charmap.items():
+        try:
+            # see if a mapping was given
+            codes = mapped.get(None, [])
+        except AttributeError:
+            codes = mapped
+        if isinstance(codes, (int, str, type(None))):
+            codes = [codes]
+        mapsto = ", ".join(map(repr, codes))
+        print(f"- mapping {char} to {mapsto}", flush=True)
+        points = []
+        for code in codes:
+            if isinstance(code, int):
+                points.append(code)
+            elif isinstance(code, str):
+                points.append(ord(code))
+            else:
+                TypeError("unicode point {code!r} must be int or str")
+        if points:
+            uni, *altuni = points
+            glyph = font[str(char)]
+            glyph.unicode = uni
+            if altuni:
+                glyph.altuni = tuple((u, -1, 0) for u in altuni)
+            for point in points:
+                unicode[point] = str(char)
+
+    # add alternate tables
+    for tag, name in alternates.items():
+        # add lookup table for all languages and scripts
+        font.addLookup(
+            tag,
+            "gsub_single",
+            0,
+            ((tag, (("DFLT", ("dflt",)),)),),
+        )
+        # add subtable with given name
+        font.addLookupSubtable(tag, name)
+    # add alternates to tables
+    for char, alts in charmap.items():
+        if not hasattr(alts, "items"):
+            # not a dictionary of alternates, skip
+            continue
+        all_alts = sum(map(lambda s: s.split(","), alts.keys()), [])
+        all_tables = ", ".join(map(str.strip, all_alts))
+        print(f"- adding {char} as alternate to {all_tables}", flush=True)
+        for alt, codes in alts.items():
+            if isinstance(codes, (int, str)):
+                codes = [codes]
+            for code in codes:
+                if isinstance(code, int):
+                    point = code
+                else:
+                    point = ord(code)
+                try:
+                    alt_for = unicode[point]
+                except KeyError:
+                    msg = (
+                        f"character {char!r} is an alternate for unicode"
+                        f"point {code!r}, is not mapped"
+                    )
+                    raise ValueError(msg) from None
+                glyph = font[alt_for]
+                for tag in alt.split(","):
+                    table = alternates[tag.strip()]
+                    glyph.addPosSub(table, str(char))
+
     # print some diagnostics
     print()
     print("cap height (nominal):", size * unit)
     print("cap height (actual):", font.capHeight)
     print()
 
-    # done, write font to file
+    # get the output filename of the font
     if args.prefix:
         basename = os.path.join(args.prefix, psname)
     else:
         basename = psname
+
+    # write font file
     font.generate(basename + "." + args.format)
