@@ -7,8 +7,8 @@ Usage::
 """
 
 import argparse
-import os.path
 import math
+import os.path
 import sys
 import yaml
 import fontforge
@@ -16,6 +16,9 @@ import fontforge
 
 # nominal em for fonts
 EM = 1000
+
+# default dot size in raster units
+DOT_SIZE = 2.3
 
 
 def format_ranges(characters):
@@ -47,18 +50,22 @@ def format_ranges(characters):
     return out
 
 
-def draw(pen, strokes, left, baseline, unit):
-    """Draw a sequence of strokes with a glyph pen."""
+def draw(pen, stroke, left, baseline, unit, stretch):
+    """Draw a stroke with a glyph pen."""
 
-    for stroke in strokes:
-        x, y = stroke[0]
-        pen.moveTo((x - left) * unit, (baseline - y) * unit)
-        for x, y in stroke[1:]:
-            pen.lineTo((x - left) * unit, (baseline - y) * unit)
-        if stroke[0] == stroke[-1]:
-            pen.closePath()
+    if closed := stroke[0] == stroke[-1]:
+        stroke = stroke[::-1]
+    for i, (x, y) in enumerate(stroke):
+        _x = (x - left) * unit
+        _y = (baseline - y * stretch) * unit
+        if i == 0:
+            pen.moveTo(_x, _y)
         else:
-            pen.endPath()
+            pen.lineTo(_x, _y)
+    if closed:
+        pen.closePath()
+    else:
+        pen.endPath()
 
 
 def make_charmap(characters):
@@ -121,6 +128,12 @@ parser.add_argument(
     default="ttf",
     help="generate font files in this format",
 )
+parser.add_argument(
+    "-w",
+    "--weight",
+    action="append",
+    help="only generate the given weight",
+)
 args = parser.parse_args()
 
 # load font spec
@@ -153,6 +166,8 @@ baseline = spec["metrics"]["baseline"]
 
 # font weights to generate
 weights = spec["weights"]
+if args.weight:
+    weights = {weight: weights[weight] for weight in args.weight}
 
 # character map of the font
 charmap = make_charmap(spec["charmap"])
@@ -205,7 +220,10 @@ for weight, width in weights.items():
     font.em = EM
     font.weight = weight
     font.strokedfont = 1
-    font.strokewidth = width * unit
+    font.strokewidth = DOT_SIZE * unit
+
+    # pen size stretches characters vertically
+    stretch = (size + DOT_SIZE) / (size + DOT_SIZE * width)
 
     # set up names
     font.appendSFNTName("English (US)", "Family", family)
@@ -226,13 +244,34 @@ for weight, width in weights.items():
             print(f"- {char} ->", flush=True)
             continue
         print(f"- {char} -> {uni} [{chr(uni)}]", flush=True)
-        (left, right, *pars), *strokes = characters[char]
+        [left, right], *strokes = characters[char]
+        buffer = fontforge.layer()
         glyph = font.createChar(uni, str(char))
         pen = glyph.glyphPen()
-        draw(pen, strokes, left, baseline, unit)
-        glyph.width = math.ceil((right - left) * unit)
-        glyph.stroke("circular", width * unit)
+        stroke_args = ("circular", font.strokewidth * width)
+        stroke_kwds = dict(
+            removeinternal=False,
+            extrema=True,
+            simplify=True,
+            accuracy=1e-5,
+        )
+        for stroke in strokes:
+            if isinstance(stroke, str):
+                if not glyph.foreground.isEmpty():
+                    glyph.stroke(*stroke_args, **stroke_kwds)
+                    buffer += glyph.foreground
+                    glyph.clear()
+                stroke_kwds["removeinternal"] = "x" in stroke
+            else:
+                draw(pen, stroke, left, baseline, unit, stretch)
+        if not glyph.foreground.isEmpty():
+            glyph.stroke(*stroke_args, **stroke_kwds)
+            buffer += glyph.foreground
+            glyph.clear()
+        if not buffer.isEmpty():
+            glyph.foreground += buffer
         glyph.manualHints = True
+        glyph.width = math.ceil((right - left) * unit)
 
     # print some diagnostics
     print()
