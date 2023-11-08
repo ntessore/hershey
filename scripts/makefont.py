@@ -7,7 +7,6 @@ Usage::
 """
 
 import argparse
-import math
 import os.path
 import sys
 import yaml
@@ -15,10 +14,7 @@ import fontforge
 
 
 # nominal em for fonts
-EM = 1000
-
-# default dot size in raster units
-DOT_SIZE = 2.3
+EM = 1024
 
 
 def format_ranges(characters):
@@ -50,14 +46,14 @@ def format_ranges(characters):
     return out
 
 
-def draw(pen, stroke, left, baseline, unit, stretch):
+def draw(pen, stroke, unit, left, baseline):
     """Draw a stroke with a glyph pen."""
 
     if closed := stroke[0] == stroke[-1]:
         stroke = stroke[::-1]
     for i, (x, y) in enumerate(stroke):
         _x = (x - left) * unit
-        _y = (baseline - y * stretch) * unit
+        _y = (baseline - y) * unit
         if i == 0:
             pen.moveTo(_x, _y)
         else:
@@ -117,9 +113,12 @@ with open(license_file) as fp:
     license_text = fp.read()
 
 # font metrics for drawing
-size = spec["metrics"]["size"]
-unit = EM / spec["metrics"]["em"]
+em = spec["metrics"]["em"]
+unit = EM / em
 baseline = spec["metrics"]["baseline"]
+capheight = spec["metrics"]["cap-height"]
+ascent = spec["metrics"]["ascent"]
+descent = spec["metrics"]["descent"]
 
 # font weights to generate
 weights = spec["weights"]
@@ -182,10 +181,7 @@ for weight, width in weights.items():
     font.em = EM
     font.weight = weight
     font.strokedfont = 1
-    font.strokewidth = DOT_SIZE * unit
-
-    # pen size stretches characters vertically
-    stretch = (size + DOT_SIZE) / (size + DOT_SIZE * width)
+    font.strokewidth = width * unit
 
     # set up names
     font.appendSFNTName("English (US)", "Family", family)
@@ -198,6 +194,24 @@ for weight, width in weights.items():
     font.appendSFNTName("English (US)", "Vendor URL", vendor_url)
     font.appendSFNTName("English (US)", "UniqueID", uniqueid)
 
+    # set height metrics of the font
+    # ascenders
+    for asc, asc_add in [
+        ("hhea_ascent", "hhea_ascent_add"),
+        ("os2_typoascent", "os2_typoascent_add"),
+        ("os2_winascent", "os2_winascent_add"),
+    ]:
+        setattr(font, asc_add, False)
+        setattr(font, asc, round((baseline - ascent) * unit))
+    # descenders
+    for desc, desc_add in [
+        ("hhea_descent", "hhea_descent_add"),
+        ("os2_typodescent", "os2_typodescent_add"),
+        ("os2_windescent", "os2_windescent_add"),
+    ]:
+        setattr(font, desc_add, False)
+        setattr(font, desc, round((baseline - descent) * unit))
+
     # for each set of characters, draw the stroked font
     for char, data in characters.items():
         print(f"- drawing {char}", flush=True)
@@ -205,7 +219,7 @@ for weight, width in weights.items():
         buffer = fontforge.layer()
         glyph = font.createChar(-1, str(char))
         pen = glyph.glyphPen()
-        stroke_args = ("circular", font.strokewidth * width)
+        stroke_args = ("circular", font.strokewidth)
         stroke_kwds = dict(
             removeinternal=False,
             extrema=True,
@@ -220,15 +234,14 @@ for weight, width in weights.items():
                     glyph.clear()
                 stroke_kwds["removeinternal"] = "x" in stroke
             else:
-                draw(pen, stroke, left, baseline, unit, stretch)
+                draw(pen, stroke, unit, left, baseline)
         if not glyph.foreground.isEmpty():
             glyph.stroke(*stroke_args, **stroke_kwds)
             buffer += glyph.foreground
             glyph.clear()
         if not buffer.isEmpty():
             glyph.foreground += buffer
-        glyph.manualHints = True
-        glyph.width = math.ceil((right - left) * unit)
+        glyph.width = round((right - left) * unit)
 
     # map characters to unicode points
     unicode = {}
@@ -301,8 +314,11 @@ for weight, width in weights.items():
 
     # print some diagnostics
     print()
-    print("cap height (nominal):", size * unit)
-    print("cap height (actual):", font.capHeight)
+    print("### Metrics")
+    print(f"nominal cap height  {capheight * unit:10}")
+    print(f"half stroke width   {font.strokewidth / 2:10}")
+    print(f"expected cap height {capheight * unit + font.strokewidth / 2:10}")
+    print(f"actual cap height   {font.capHeight:10}")
     print()
 
     # get the output filename of the font

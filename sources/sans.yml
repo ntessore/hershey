@@ -7,16 +7,18 @@ meta:
   vendor-url: https://github.com/ntessore/hershey-fonts
 metrics:
   em: 32
-  size: 21
-  baseline: 10
+  baseline: 9
+  cap-height: 21
+  ascent: -16
+  descent: 16
 weights:
   Thin: 0.5
-  Light: 0.75
-  Regular: 1.0
-  Medium: 1.25
-  SemiBold: 1.5
-  Bold: 1.75
-  Black: 2.0
+  Light: 1.0
+  Regular: 1.5
+  Medium: 2.0
+  SemiBold: 2.5
+  Bold: 3.0
+  Black: 3.5
 alternates:
   cv01: Long Number Sign
 charmap:
