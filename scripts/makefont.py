@@ -56,18 +56,22 @@ def pipe(file1, file2):
 def format_ranges(characters):
     """Format a set of character codes as ranges."""
 
-    chars = sorted(characters)
+    def nextafter(s):
+        prefix = s.rstrip("0123456789")
+        return prefix + str(int(s[len(prefix):]) + 1)
+
+    chars = sorted(map(str, characters))
     if not chars:
         return ""
     out = str(chars[0])
     start = stop = chars[0]
     for char in chars[1:]:
-        if char == stop + 1:
-            stop += 1
+        if char == nextafter(stop):
+            stop = char
         else:
             if stop == start:
                 pass
-            elif stop == start + 1:
+            elif stop == nextafter(start):
                 out += f",{stop}"
             else:
                 out += f"-{stop}"
@@ -75,7 +79,7 @@ def format_ranges(characters):
             start = stop = char
     if stop == start:
         pass
-    elif stop == start + 1:
+    elif stop == nextafter(start):
         out += f",{stop}"
     else:
         out += f"-{stop}"
@@ -249,6 +253,10 @@ for weight, width in weights.items():
 
     # for each set of characters, draw the stroked font
     for char, data in characters.items():
+        # skip unnamed chars
+        if char is None:
+            continue
+
         # get unicode point
         unicode = charmap.get(char, -1)
         if isinstance(unicode, str):
