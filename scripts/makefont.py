@@ -7,14 +7,50 @@ Usage::
 """
 
 import argparse
-import os.path
+import contextlib
+import io
+import os
 import sys
+import threading
+import unicodedata
 import yaml
 import fontforge
 
 
 # nominal em for fonts
 EM = 1024
+
+
+@contextlib.contextmanager
+def pipe(file1, file2):
+    """Pipe output from one file object to another.
+
+    Does not properly handle encoding between streams.
+
+    """
+
+    def _pipe(infile, outfile, encoding):
+        while buf := os.read(infile, 1024):
+            outfile.write(buf.decode(encoding))
+
+    # needs to be replaced with something for all bytes/str combinations
+    encoding = file1.encoding
+
+    fileno = file1.fileno()
+    _fileno = os.dup(fileno)
+    pipein, pipeout = os.pipe()
+    os.dup2(pipeout, fileno)
+    os.close(pipeout)
+    try:
+        t = threading.Thread(target=_pipe, args=(pipein, file2, encoding))
+        t.start()
+        yield
+    finally:
+        os.close(fileno)
+        t.join()
+        os.close(pipein)
+        os.dup2(_fileno, fileno)
+        os.close(_fileno)
 
 
 def format_ranges(characters):
@@ -213,10 +249,17 @@ for weight, width in weights.items():
 
     # for each set of characters, draw the stroked font
     for char, data in characters.items():
-        print(f"\rdrawing {char} ... ", end="", flush=True)
-        [left, right], *strokes = data
+        # get unicode point
+        unicode = charmap.get(char, -1)
+        if isinstance(unicode, str):
+            unicode = ord(unicode)
 
-        glyph = font.createChar(-1, str(char))
+        # capture errors from fontforge on stderr
+        errors = io.StringIO()
+
+        # draw the character
+        [left, right], *strokes = data
+        glyph = font.createChar(unicode, str(char))
         buffer = fontforge.layer()
         for stroke in strokes:
             if isinstance(stroke[0], str):
@@ -229,101 +272,65 @@ for weight, width in weights.items():
             elif cmd == "fill":
                 fill = fontforge.layer()
                 fill += contour
-                fill.stroke(
-                    "circular",
-                    font.strokewidth,
-                    extrema=True,
-                    simplify=True,
-                    accuracy=1e-5,
-                    removeinternal=True,
-                )
+                with pipe(sys.stderr, errors):
+                    fill.stroke(
+                        "circular",
+                        font.strokewidth,
+                        extrema=True,
+                        simplify=True,
+                        accuracy=1e-5,
+                        removeinternal=True,
+                    )
                 buffer += fill
                 del fill
-        glyph.stroke(
-            "circular",
-            font.strokewidth,
-            extrema=True,
-            simplify=True,
-            accuracy=1e-5,
-        )
+        with pipe(sys.stderr, errors):
+            glyph.stroke(
+                "circular",
+                font.strokewidth,
+                extrema=True,
+                simplify=True,
+                accuracy=1e-5,
+            )
         if not buffer.isEmpty():
             glyph.foreground += buffer
         glyph.correctDirection()
         glyph.width = round((right - left) * unit)
+
+        # show warnings if there were errors
+        if errmsg := errors.getvalue():
+            if unicode > -1:
+                mapsto = f" [{unicodedata.name(chr(unicode))}]"
+            else:
+                mapsto = ""
+            print(f"WARNING: character {char}{mapsto}")
+            for line in errmsg.splitlines():
+                print(f"  {line}")
+            print()
+
         del glyph, buffer
 
-    # map characters to unicode points
-    unicode = {}
-    for char, mapped in charmap.items():
-        try:
-            # see if a mapping was given
-            codes = mapped.get(None, [])
-        except AttributeError:
-            codes = mapped
-        if isinstance(codes, (int, str, type(None))):
-            codes = [codes]
-        mapsto = ", ".join(map(repr, codes))
-        print(f"\rmapping {char} to {mapsto} ... ", end="", flush=True)
-        points = []
-        for code in codes:
-            if isinstance(code, int):
-                points.append(code)
-            elif isinstance(code, str):
-                points.append(ord(code))
-            else:
-                TypeError("unicode point {code!r} must be int or str")
-        if points:
-            uni, *altuni = points
-            glyph = font[str(char)]
-            glyph.unicode = uni
-            if altuni:
-                glyph.altuni = tuple((u, -1, 0) for u in altuni)
-            for point in points:
-                unicode[point] = str(char)
-
     # add alternate tables
-    for tag, name in alternates.items():
+    for tag, alt in alternates.items():
+        alt_type = alt["type"]
+        alt_name = alt["name"]
+        alt_charmap = alt["charmap"]
         # add lookup table for all languages and scripts
         font.addLookup(
             tag,
-            "gsub_single",
+            alt_type,
             0,
             ((tag, (("DFLT", ("dflt",)),)),),
         )
         # add subtable with given name
-        font.addLookupSubtable(tag, name)
-    # add alternates to tables
-    for char, alts in charmap.items():
-        if not hasattr(alts, "items"):
-            # not a dictionary of alternates, skip
-            continue
-        all_alts = sum(map(lambda s: s.split(","), alts.keys()), [])
-        all_tables = ", ".join(map(str.strip, all_alts))
-        print(f"\ralternate {char} in {all_tables} ... ", end="", flush=True)
-        for alt, codes in alts.items():
-            if isinstance(codes, (int, str)):
-                codes = [codes]
-            for code in codes:
-                if isinstance(code, int):
-                    point = code
-                else:
-                    point = ord(code)
-                try:
-                    alt_for = unicode[point]
-                except KeyError:
-                    msg = (
-                        f"character {char!r} is an alternate for unicode"
-                        f"point {code!r}, is not mapped"
-                    )
-                    raise ValueError(msg) from None
-                glyph = font[alt_for]
-                for tag in alt.split(","):
-                    table = alternates[tag.strip()]
-                    glyph.addPosSub(table, str(char))
+        font.addLookupSubtable(tag, alt_name)
+        # add characters
+        for char, unicode in alt_charmap.items():
+            if isinstance(unicode, str):
+                unicode = ord(unicode)
+            glyph = font[unicode]
+            glyph.addPosSub(alt_name, str(char))
 
     # print some diagnostics
-    print("\rdone                      ")
-    print()
     print(f"nominal cap height  {capheight * unit:10}")
     print(f"half stroke width   {font.strokewidth / 2:10}")
     print(f"expected cap height {capheight * unit + font.strokewidth / 2:10}")
