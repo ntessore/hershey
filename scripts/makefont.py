@@ -46,22 +46,21 @@ def format_ranges(characters):
     return out
 
 
-def draw(pen, stroke, unit, left, baseline):
-    """Draw a stroke with a glyph pen."""
+def draw(path, unit, left, baseline):
+    """Draw a contour from a path."""
 
-    if closed := stroke[0] == stroke[-1]:
-        stroke = stroke[::-1]
-    for i, (x, y) in enumerate(stroke):
+    contour = fontforge.contour()
+    contour.closed = path[0] == path[-1]
+    if contour.closed:
+        path = path[::-1]
+    for i, (x, y) in enumerate(path):
         _x = (x - left) * unit
         _y = (baseline - y) * unit
         if i == 0:
-            pen.moveTo(_x, _y)
+            contour.moveTo(_x, _y)
         else:
-            pen.lineTo(_x, _y)
-    if closed:
-        pen.closePath()
-    else:
-        pen.endPath()
+            contour.lineTo(_x, _y)
+    return contour
 
 
 # construct the command line parser
@@ -214,34 +213,44 @@ for weight, width in weights.items():
 
     # for each set of characters, draw the stroked font
     for char, data in characters.items():
-        print(f"- drawing {char}", flush=True)
+        print(f"\rdrawing {char} ... ", end="", flush=True)
         [left, right], *strokes = data
-        buffer = fontforge.layer()
+
         glyph = font.createChar(-1, str(char))
-        pen = glyph.glyphPen()
-        stroke_args = ("circular", font.strokewidth)
-        stroke_kwds = dict(
-            removeinternal=False,
+        buffer = fontforge.layer()
+        for stroke in strokes:
+            if isinstance(stroke[0], str):
+                cmd, *stroke = stroke
+            else:
+                cmd = None
+            contour = draw(stroke, unit, left, baseline)
+            if cmd is None:
+                glyph.foreground += contour
+            elif cmd == "fill":
+                fill = fontforge.layer()
+                fill += contour
+                fill.stroke(
+                    "circular",
+                    font.strokewidth,
+                    extrema=True,
+                    simplify=True,
+                    accuracy=1e-5,
+                    removeinternal=True,
+                )
+                buffer += fill
+                del fill
+        glyph.stroke(
+            "circular",
+            font.strokewidth,
             extrema=True,
             simplify=True,
             accuracy=1e-5,
         )
-        for stroke in strokes:
-            if isinstance(stroke, str):
-                if not glyph.foreground.isEmpty():
-                    glyph.stroke(*stroke_args, **stroke_kwds)
-                    buffer += glyph.foreground
-                    glyph.clear()
-                stroke_kwds["removeinternal"] = "x" in stroke
-            else:
-                draw(pen, stroke, unit, left, baseline)
-        if not glyph.foreground.isEmpty():
-            glyph.stroke(*stroke_args, **stroke_kwds)
-            buffer += glyph.foreground
-            glyph.clear()
         if not buffer.isEmpty():
             glyph.foreground += buffer
+        glyph.correctDirection()
         glyph.width = round((right - left) * unit)
+        del glyph, buffer
 
     # map characters to unicode points
     unicode = {}
@@ -254,7 +263,7 @@ for weight, width in weights.items():
         if isinstance(codes, (int, str, type(None))):
             codes = [codes]
         mapsto = ", ".join(map(repr, codes))
-        print(f"- mapping {char} to {mapsto}", flush=True)
+        print(f"\rmapping {char} to {mapsto} ... ", end="", flush=True)
         points = []
         for code in codes:
             if isinstance(code, int):
@@ -290,7 +299,7 @@ for weight, width in weights.items():
             continue
         all_alts = sum(map(lambda s: s.split(","), alts.keys()), [])
         all_tables = ", ".join(map(str.strip, all_alts))
-        print(f"- adding {char} as alternate to {all_tables}", flush=True)
+        print(f"\ralternate {char} in {all_tables} ... ", end="", flush=True)
         for alt, codes in alts.items():
             if isinstance(codes, (int, str)):
                 codes = [codes]
@@ -313,8 +322,8 @@ for weight, width in weights.items():
                     glyph.addPosSub(table, str(char))
 
     # print some diagnostics
+    print("\rdone                      ")
     print()
-    print("### Metrics")
     print(f"nominal cap height  {capheight * unit:10}")
     print(f"half stroke width   {font.strokewidth / 2:10}")
     print(f"expected cap height {capheight * unit + font.strokewidth / 2:10}")
