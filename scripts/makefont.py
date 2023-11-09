@@ -247,41 +247,28 @@ def main(args):
             # draw the character
             [left, right], *strokes = data
             glyph = font.createChar(unicode, str(char))
-            buffer = fontforge.layer()
             for stroke in strokes:
                 if isinstance(stroke[0], str):
-                    cmd, *stroke = stroke
+                    flags, *stroke = stroke
                 else:
-                    cmd = None
-                contour = draw(stroke, unit, left, baseline)
-                if cmd is None:
-                    glyph.foreground += contour
-                elif cmd == "fill":
-                    fill = fontforge.layer()
-                    fill += contour
-                    with pipe(sys.stderr, errors):
-                        fill.stroke(
-                            "circular",
-                            font.strokewidth,
-                            extrema=True,
-                            simplify=True,
-                            accuracy=1e-5,
-                            removeinternal=True,
-                        )
-                    buffer += fill
-                    del fill
-            with pipe(sys.stderr, errors):
-                glyph.stroke(
-                    "circular",
-                    font.strokewidth,
-                    extrema=True,
-                    simplify=True,
-                    accuracy=1e-5,
-                )
-            if not buffer.isEmpty():
-                glyph.foreground += buffer
-            glyph.correctDirection()
+                    flags = ""
+                buffer = fontforge.layer()
+                buffer += draw(stroke, unit, left, baseline)
+                with pipe(sys.stderr, errors):
+                    buffer.stroke(
+                        "circular",
+                        font.strokewidth,
+                        extrema=True,
+                        simplify=True,
+                        accuracy=1e-5,
+                        removeinternal="f" in flags,
+                    )
+                    glyph.foreground += buffer
+                    glyph.removeOverlap()
+                    glyph.correctDirection()
+                del buffer
             glyph.width = round((right - left) * unit)
+            del glyph
 
             # show warnings if there were errors
             if errmsg := errors.getvalue():
@@ -293,8 +280,6 @@ def main(args):
                 for line in errmsg.splitlines():
                     print(f"  {line}")
                 print()
-
-            del glyph, buffer
 
         # add alternate tables
         for tag, alt in alternates.items():
