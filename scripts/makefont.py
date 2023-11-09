@@ -8,8 +8,10 @@ Usage::
 
 import argparse
 import contextlib
+import fractions
 import io
 import os
+import re
 import sys
 import threading
 import unicodedata
@@ -21,6 +23,19 @@ import fontforge
 EM = 1024
 
 
+def frac_constructor(loader, node):
+    """Construct a fraction from a YAML node."""
+    value = loader.construct_scalar(node)
+    a, b = map(int, value.split("/"))
+    return fractions.Fraction(a, b)
+
+# modify the yaml.SafeLoader in place -- DO NOT DO THAT!
+yaml.SafeLoader.add_constructor("!frac", frac_constructor)
+yaml.SafeLoader.add_implicit_resolver(
+    "!frac", re.compile(r"^[+-]?\d+/\d+$"), "-0123456789"
+)
+
+
 @contextlib.contextmanager
 def pipe(file1, file2):
     """Pipe output from one file object to another.
@@ -30,11 +45,8 @@ def pipe(file1, file2):
     """
 
     def _pipe(infile, outfile, encoding):
-        try:
-            while buf := os.read(infile, 1024):
-                outfile.write(buf.decode(encoding))
-        except BrokenPipeError:
-            pass
+        while buf := os.read(infile, 1024):
+            outfile.write(buf.decode(encoding))
 
     # needs to be replaced with something for all bytes/str combinations
     encoding = file1.encoding
