@@ -7,98 +7,18 @@ Usage::
 """
 
 import argparse
-import contextlib
-import fractions
 import io
 import os
-import re
 import sys
-import threading
 import unicodedata
-import yaml
+from ast import literal_eval
+from configparser import ConfigParser
+
 import fontforge
 
 
 # nominal em for fonts
 EM = 1024
-
-
-def frac_constructor(loader, node):
-    """Construct a fraction from a YAML node."""
-    value = loader.construct_scalar(node)
-    a, b = map(int, value.split("/"))
-    return fractions.Fraction(a, b)
-
-# modify the yaml.SafeLoader in place -- DO NOT DO THAT!
-yaml.SafeLoader.add_constructor("!frac", frac_constructor)
-yaml.SafeLoader.add_implicit_resolver(
-    "!frac", re.compile(r"^[+-]?\d+/\d+$"), "-0123456789"
-)
-
-
-@contextlib.contextmanager
-def pipe(file1, file2):
-    """Pipe output from one file object to another.
-
-    Does not properly handle encoding between streams.
-
-    """
-
-    def _pipe(infile, outfile, encoding):
-        while buf := os.read(infile, 1024):
-            outfile.write(buf.decode(encoding))
-
-    # needs to be replaced with something for all bytes/str combinations
-    encoding = file1.encoding
-
-    fileno = file1.fileno()
-    _fileno = os.dup(fileno)
-    pipein, pipeout = os.pipe()
-    os.dup2(pipeout, fileno)
-    os.close(pipeout)
-    try:
-        t = threading.Thread(target=_pipe, args=(pipein, file2, encoding))
-        t.start()
-        yield
-    finally:
-        os.close(fileno)
-        t.join()
-        os.close(pipein)
-        os.dup2(_fileno, fileno)
-        os.close(_fileno)
-
-
-def format_ranges(characters):
-    """Format a set of character codes as ranges."""
-
-    def nextafter(s):
-        prefix = s.rstrip("0123456789")
-        return prefix + str(int(s[len(prefix):]) + 1)
-
-    chars = sorted(map(str, characters))
-    if not chars:
-        return ""
-    out = str(chars[0])
-    start = stop = chars[0]
-    for char in chars[1:]:
-        if char == nextafter(stop):
-            stop = char
-        else:
-            if stop == start:
-                pass
-            elif stop == nextafter(start):
-                out += f",{stop}"
-            else:
-                out += f"-{stop}"
-            out += f",{char}"
-            start = stop = char
-    if stop == start:
-        pass
-    elif stop == nextafter(start):
-        out += f",{stop}"
-    else:
-        out += f"-{stop}"
-    return out
 
 
 def draw(path, unit, left, baseline):
@@ -120,11 +40,14 @@ def draw(path, unit, left, baseline):
 
 def main(args):
     # load font spec
-    with open(args.source, "rb") as fp:
-        spec = yaml.safe_load(fp)
+    config = ConfigParser(
+        interpolation=None,
+    )
+    config.optionxform = lambda option: option
+    config.read(args.config)
 
     # font metadata
-    meta = spec["meta"]
+    meta = config["meta"]
 
     # the font family to generate
     family = meta["family"]
@@ -135,63 +58,46 @@ def main(args):
     vendor_url = meta["vendor-url"]
 
     # read license text from file
-    if not os.path.isabs(license_file):
-        license_file = os.path.normpath(
-            os.path.join(os.path.dirname(args.source), license_file)
-        )
     with open(license_file) as fp:
         license_text = fp.read()
 
     # font metrics for drawing
-    em = spec["metrics"]["em"]
+    metrics = config["metrics"]
+    em = metrics.getint("em")
     unit = EM / em
-    baseline = spec["metrics"]["baseline"]
-    capheight = spec["metrics"]["cap-height"]
-    ascent = spec["metrics"]["ascent"]
-    descent = spec["metrics"]["descent"]
+    baseline = metrics.getfloat("baseline")
+    capheight = metrics.getfloat("cap-height")
+    ascent = metrics.getfloat("ascent")
+    descent = metrics.getfloat("descent")
 
     # font weights to generate
-    weights = spec["weights"]
+    weights = config["weights"]
     if args.weight:
-        weights = {weight: weights[weight] for weight in args.weight}
-
-    # character map of the font
-    charmap = spec["charmap"]
+        widths = {weight: weights.getfloat(weight) for weight in args.weight}
+    else:
+        widths = {weight: weights.getfloat(weight) for weight in weights}
 
     # character glyphs
-    characters = spec["characters"]
+    characters = config["characters"]
 
-    # character substitutions
-    alternates = spec.get("alternates", {})
+    # feature definitions
+    features = {}
+    for section in config:
+        if section.startswith("feature."):
+            features[section.removeprefix("feature.")] = config[section]
 
-    # checks on character mapping
-    missing = charmap.keys() - characters.keys()
-    unused = characters.keys() - charmap.keys()
-
-    if missing:
-        print(
-            "ERROR: missing characters:", format_ranges(missing),
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    if unused:
-        print(
-            "WARNING: unused characters:", format_ranges(unused),
-            file=sys.stderr,
-        )
-
-    print(f"# {family}\n")
-    print(f"characters: {len(characters)}")
-    print()
+    print("---")
+    print(family)
+    print("characters", len(characters))
+    print("features", len(features))
 
     # generate font for each weight
-    for weight, width in weights.items():
+    for weight, width in widths.items():
 
         # name of font (weight and style)
-        if weight.lower() == "regular":
+        if weight == "Regular":
             subfamily = style
-        elif style.lower() == "regular":
+        elif style == "Regular":
             subfamily = weight
         else:
             subfamily = weight + " " + style
@@ -200,29 +106,28 @@ def main(args):
         # this will also be the output file name
         psname = "".join(family.split()) + "-" + "".join(subfamily.split())
 
-        # other names
+        # full name of the font
         fullname = family + " " + subfamily
-        uniqueid = psname + "-v" + version
 
-        print(f"## {fullname}\n")
+        print("---")
+        print(fullname)
 
         # create the new font and set metadata
         font = fontforge.font()
+        font.encoding = "unicode"
         font.em = EM
         font.weight = weight
         font.strokedfont = 1
         font.strokewidth = width * unit
 
         # set up names
-        font.appendSFNTName("English (US)", "Family", family)
-        font.appendSFNTName("English (US)", "SubFamily", subfamily)
-        font.appendSFNTName("English (US)", "Fullname", fullname)
-        font.appendSFNTName("English (US)", "PostScriptName", psname)
-        font.appendSFNTName("English (US)", "Version", "Version " + version)
+        font.familyname = family
+        font.fontname = psname
+        font.fullname = fullname
+        font.version = version
         font.appendSFNTName("English (US)", "Designer", designer)
         font.appendSFNTName("English (US)", "License", license_text)
         font.appendSFNTName("English (US)", "Vendor URL", vendor_url)
-        font.appendSFNTName("English (US)", "UniqueID", uniqueid)
 
         # set height metrics of the font
         # ascenders
@@ -242,83 +147,79 @@ def main(args):
             setattr(font, desc_add, False)
             setattr(font, desc, round((baseline - descent) * unit))
 
-        # for each set of characters, draw the stroked font
-        for char, data in characters.items():
-            # skip unnamed chars
-            if char is None:
+        # add feature lookup tables
+        for feature, lookup in features.items():
+            # add lookup table for all languages and scripts
+            font.addLookup(
+                feature,
+                lookup["type"],
+                0,
+                ((feature, (("DFLT", ("dflt",)),)),),
+            )
+            # add subtable with given name
+            font.addLookupSubtable(feature, lookup["name"])
+
+        # add characters
+        for name, data in characters.items():
+            # see if character has a unicode point
+            try:
+                unicode = ord(unicodedata.lookup(name))
+            except KeyError:
+                unicode = -1
+
+            # glyph name without spaces
+            glyphname = name.replace(" ", "_")
+
+            # create glyph
+            first, *rest = data.splitlines()
+            try:
+                left, right = literal_eval(first)
+            except TypeError:
+                print(
+                    f"ERROR: {name}: first line must contain character bounds",
+                    file=sys.stderr,
+                )
                 continue
-
-            # get unicode point
-            unicode = charmap.get(char, -1)
-            if isinstance(unicode, str):
-                unicode = ord(unicode)
-
-            # capture errors from fontforge on stderr
-            errors = io.StringIO()
-
-            # draw the character
-            [left, right], *strokes = data
-            glyph = font.createChar(unicode, str(char))
+            strokes = list(map(literal_eval, rest))
+            glyph = font.createChar(unicode, glyphname)
             for stroke in strokes:
                 if isinstance(stroke[0], str):
                     flags, *stroke = stroke
                 else:
                     flags = ""
-                buffer = fontforge.layer()
-                buffer += draw(stroke, unit, left, baseline)
-                with pipe(sys.stderr, errors):
-                    buffer.stroke(
-                        "circular",
-                        font.strokewidth,
-                        extrema=True,
-                        simplify=True,
-                        accuracy=1e-5,
-                        removeinternal="f" in flags,
-                    )
-                    glyph.foreground += buffer
-                    glyph.removeOverlap()
-                    glyph.correctDirection()
-                del buffer
+                layer = fontforge.layer()
+                layer += draw(stroke, unit, left, baseline)
+                layer.stroke(
+                    "circular",
+                    font.strokewidth,
+                    extrema=True,
+                    simplify=False,
+                    removeoverlap="contour",
+                    removeinternal="f" in flags,
+                )
+                layer.correctDirection()
+                glyph.foreground += layer
+                glyph.removeOverlap()
+                glyph.correctDirection()
+                del layer
             glyph.width = round((right - left) * unit)
+            glyph.autoHint()
             del glyph
 
-            # show warnings if there were errors
-            if errmsg := errors.getvalue():
-                if unicode > -1:
-                    mapsto = f" [{unicodedata.name(chr(unicode))}]"
-                else:
-                    mapsto = ""
-                print(f"WARNING: character {char}{mapsto}")
-                for line in errmsg.splitlines():
-                    print(f"  {line}")
-                print()
-
-        # add alternate tables
-        for tag, alt in alternates.items():
-            alt_type = alt["type"]
-            alt_name = alt["name"]
-            alt_charmap = alt["charmap"] or {}
-            # add lookup table for all languages and scripts
-            font.addLookup(
-                tag,
-                alt_type,
-                0,
-                ((tag, (("DFLT", ("dflt",)),)),),
-            )
-            # add subtable with given name
-            font.addLookupSubtable(tag, alt_name)
-            # add characters
-            for char, unicode in alt_charmap.items():
-                if isinstance(unicode, str):
-                    unicode = ord(unicode)
-                glyph = font[unicode]
-                glyph.addPosSub(alt_name, str(char))
+            # if glyph name contains "." then this is an alternate glyph
+            subname, _, feature = glyphname.partition(".")
+            if feature:
+                # get lookup table for feature
+                lookup = features[feature]
+                # define glyph substitution
+                glyph = font[subname]
+                glyph.addPosSub(lookup["name"], glyphname)
+                del glyph
 
         # print some diagnostics
-        print(f"nominal cap height  {capheight * unit:10}")
-        print(f"half stroke width   {font.strokewidth / 2:10}")
-        print(f"actual cap height   {font.capHeight:10}")
-        print()
+        print("nominal cap height", capheight * unit)
+        print("half stroke width", font.strokewidth / 2)
+        print("actual cap height", font.capHeight)
 
         # get the output filename of the font
         if args.prefix:
@@ -333,8 +234,9 @@ if __name__ == "__main__":
     # construct the command line parser
     parser = argparse.ArgumentParser(prog="makefont")
     parser.add_argument(
-        "source",
-        help="file with YAML font specification",
+        "config",
+        nargs="+",
+        help="ini file with font specification",
     )
     parser.add_argument(
         "-P",
@@ -356,9 +258,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # run program
-    try:
-        main(args)
-    except BrokenPipeError:
-        devnull = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(devnull, sys.stdout.fileno())
-        sys.exit(1)
+    main(args)

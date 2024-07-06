@@ -7,10 +7,12 @@ This script can be called on the distributed *hersh.ocN* files::
 """
 
 import sys
-import pprint
 
 # encoded value of zero
 origin = ord("R")
+
+# header
+print("[characters]")
 
 # decode all lines
 for line in sys.stdin:
@@ -20,7 +22,7 @@ for line in sys.stdin:
     if not line:
         continue
 
-    char = int(line[0:5])
+    char = str.strip(line[0:5])
     length = int(line[5:8])
     data = line[8:]
     while len(data) < 2 * length:
@@ -29,10 +31,10 @@ for line in sys.stdin:
         data += line
     assert len(data) == 2 * length
 
-    bounds = [
+    bounds = (
         ord(data[0]) - origin,
         ord(data[1]) - origin,
-    ]
+    )
 
     stroke = []
     strokes = [stroke]
@@ -43,16 +45,10 @@ for line in sys.stdin:
             stroke = []
             strokes.append(stroke)
         else:
-            stroke.append([x, y])
+            stroke.append((x, y))
     if not stroke:
         strokes.pop()
 
-    print(f"{char:04d}:")
-    print(f"- {bounds}")
+    print("\n{} = {}".format(char, bounds))
     for stroke in strokes:
-        s = pprint.pformat(stroke, width=70, compact=True)
-        for line in s.splitlines():
-            if line.startswith("["):
-                print(f"- {line}")
-            else:
-                print(f"  {line}")
+        print("  {}".format(", ".join(map(str, stroke))))
