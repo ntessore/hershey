@@ -69,12 +69,14 @@ Looking again at Figure 6 of Wolcott & Hilsenrath (1976), it seems possible to
 sort the available characters into the following typefaces:
 
 1. A sans-serif typeface ("Simplex").
-2. A sans-serif display font ("Duplex").
-3. A serif typeface with a regular ("Complex") and bold ("Triplex") font.
+2. A serif typeface ("Complex").
+3. A sans-serif display font ("Duplex").
+4. A serif display font ("Triplex").
 
-This is the basis of the "Hershey Sans", "Hershey Sans Display", and "Hershey
-Serif" typefaces.  Note that "Duplex" is _not_ the bold font for "Simplex", as
-there are many stylistic differences between the two (see "t", "y", "\*", "$").
+Note that "Duplex" is not just a bolder version of "Simplex", as there are many
+stylistic differences between the two (see "t", "y", "\*", "$").  This is the
+basis of the "Hershey Sans", "Hershey Serif", "Hershey Sans Display", and
+"Hershey Serif Display" typefaces.
 
 ## Design choices
 
