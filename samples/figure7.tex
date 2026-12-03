@@ -1,0 +1,53 @@
+\documentclass{article}
+% Main-text cap height in the 288 dpi scan: 42 pixels.
+% The page width sets the scale when fitted to the reference scan.
+\usepackage[
+  paperwidth=286pt,paperheight=315pt,
+  left=12pt,right=10pt,top=6.5pt,bottom=6pt
+]{geometry}
+\usepackage[math-style=upright]{unicode-math}
+\pagestyle{empty}
+
+\setmainfont{HersheySerif-Regular.ttf}[
+  Path=../fonts/ttf/, ItalicFont=HersheySerif-Italic.ttf
+]
+\setsansfont{HersheySans-Regular.ttf}[Path=../fonts/ttf/]
+\newfontfamily\sansdisplayfamily{HersheySansDisplay-Regular.ttf}[Path=../fonts/ttf/]
+\newfontfamily\serifdisplayfamily{HersheySerifDisplay-Regular.ttf}[
+  Path=../fonts/ttf/, ItalicFont=HersheySerifDisplay-Italic.ttf
+]
+\DeclareTextFontCommand{\textsansdisplay}{\sansdisplayfamily}
+\DeclareTextFontCommand{\textserifdisplay}{\serifdisplayfamily}
+
+\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/]
+% Use the calligraphic alphabet for the Simplex script row.
+\setmathfont{HersheySans-Regular.ttf}[Path=../fonts/ttf/, range=cal]
+
+\begin{document}
+\setlength{\baselineskip}{19.4pt}
+\raggedright
+The quick brown fox jumps over the lazy dog.\\
+\textsf{The quick brown fox jumps over the lazy dog.}\\
+\textsansdisplay{The quick brown fox jumps over the lazy dog.}\\
+The quick brown fox jumps over the lazy dog.\\
+\textserifdisplay{The quick brown fox jumps over the lazy dog.}\\
+\textit{The quick brown fox jumps over the lazy dog.}\\
+\textit{The quick brown fox jumps over the lazy dog.}\\
+\textserifdisplay{\textit{The quick brown fox jumps over the lazy dog.}}\\
+\(\symcal{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
+\(\symscr{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
+\textsf{Θε υιχκ βρον οξ υμψ οερ θε λαζυ δογ.}\\
+Τηε θυιχκ βροων φοξ zυμπσ οzερ τηε λαζψ δογ!\\
+% English, German, and Italian Gothic share a Fraktur coverage test.
+\iffontchar\font"1D517\relax % Fraktur capital T
+  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
+  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
+  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
+\else
+  \GenericWarning{}{Figure 7: Hershey Serif has no Fraktur pangram; leaving the Gothic rows blank}%
+  \strut\\
+  \strut\\
+  \strut\\
+\fi
+Те уичк брон фоь умпс овер те лазы дог.
+\end{document}

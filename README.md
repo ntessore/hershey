@@ -1,26 +1,33 @@
-![Logo](figures/splash.png)
-
 # Hershey Fonts
 
 ## Overview
 
+This project converts A. V. Hershey's vector glyphs into TrueType outline fonts.
+The four families provide 26 faces, including upright and italic styles in
+both serif families.
+
 ## Fonts
+
+| Family | Style | Weights | Make target |
+| --- | --- | --- | --- |
+| Hershey Sans | Upright | ExtraLight, Light, Regular, Medium, SemiBold, Bold, Black | `sans` |
+| Hershey Sans Display | Upright | Regular, Medium, SemiBold, Bold, Black | `sans-display` |
+| Hershey Serif | Upright | Regular, Medium, SemiBold, Bold, Black | `serif` |
+| Hershey Serif | Italic | Regular, Medium, SemiBold, Bold, Black | `serif-italic` |
+| Hershey Serif Display | Upright | Regular, Medium | `serif-display` |
+| Hershey Serif Display | Italic | Regular, Medium | `serif-display-italic` |
 
 ### Hershey Sans
 
-The main sans-serif font designed by A. V. Hershey.  Its characters are drawn
-in Hershey's "simplex" type with a single stroke on a fixed coordinate grid
-with 32 raster points per em.
+Hershey Sans is based on Hershey's Simplex glyphs. It includes Latin and
+Greek letters, numerals, mathematical script letters, and other symbols.
 
 ![Hershey Sans](figures/fonts/HersheySans-Regular.png)
-
-The font contains characters for Numerals, Latin, Greek, Script, and various
-symbols.
 
 <details>
 <summary>Fonts in this family</summary>
 <br>
-<img alt="Hershey Sans Thin" src="figures/fonts/HersheySans-Thin.png">
+<img alt="Hershey Sans ExtraLight" src="figures/fonts/HersheySans-ExtraLight.png">
 <br>
 <img alt="Hershey Sans Light" src="figures/fonts/HersheySans-Light.png">
 <br>
@@ -34,6 +41,55 @@ symbols.
 <br>
 <img alt="Hershey Sans Black" src="figures/fonts/HersheySans-Black.png">
 </details>
+
+### Hershey Serif
+
+Hershey Serif is based on Hershey's Complex glyphs. The upright faces include
+Latin, Greek, and Cyrillic letters, numerals, mathematical script letters,
+and other symbols. The italic faces use the Complex Italic set for Latin
+letters.
+
+![Hershey Serif](figures/fonts/HersheySerif-Regular.png)
+
+<details>
+<summary>Upright fonts in this family</summary>
+<br>
+<img alt="Hershey Serif Regular" src="figures/fonts/HersheySerif-Regular.png">
+<br>
+<img alt="Hershey Serif Medium" src="figures/fonts/HersheySerif-Medium.png">
+<br>
+<img alt="Hershey Serif SemiBold" src="figures/fonts/HersheySerif-SemiBold.png">
+<br>
+<img alt="Hershey Serif Bold" src="figures/fonts/HersheySerif-Bold.png">
+<br>
+<img alt="Hershey Serif Black" src="figures/fonts/HersheySerif-Black.png">
+</details>
+
+### Hershey Sans Display
+
+Hershey Sans Display includes Latin letters, numerals, and punctuation from the
+principal-size Duplex Roman set.
+
+![Hershey Sans Display](figures/fonts/HersheySansDisplay-Regular.png)
+
+<details>
+<summary>Fonts in this family</summary>
+<br>
+<img alt="Hershey Sans Display Regular" src="figures/fonts/HersheySansDisplay-Regular.png">
+<br>
+<img alt="Hershey Sans Display Medium" src="figures/fonts/HersheySansDisplay-Medium.png">
+<br>
+<img alt="Hershey Sans Display SemiBold" src="figures/fonts/HersheySansDisplay-SemiBold.png">
+<br>
+<img alt="Hershey Sans Display Bold" src="figures/fonts/HersheySansDisplay-Bold.png">
+<br>
+<img alt="Hershey Sans Display Black" src="figures/fonts/HersheySansDisplay-Black.png">
+</details>
+
+### Hershey Serif Display
+
+Hershey Serif Display uses principal-size Triplex Roman and Triplex Italic
+glyphs. Both styles include Latin letters, numerals, and punctuation.
 
 ## Why another Hershey font?
 
@@ -59,11 +115,10 @@ different meaning (emphasis added):
 > words _uniplex_, _duplex_, _multiplex_ may be used to express the number of
 > lines which are used in parallel to obtain a variation in line thickness.
 
-In Hershey's original writing, a "simplex" character therefore consists of
-single lines, making it necessarily sans-serif.  A "complex" character is one
-requiring _either_ variable thickness _or_ serifs _or_ both.  In particular,
-any serif character must be "complex", but so would be a sans-serif character
-requiring variable thickness.
+Hershey's description distinguishes the appearance of the glyphs from their
+construction. Simplex describes uniform strokes without serifs or flourishes.
+Uniplex, duplex, and multiplex describe how many parallel lines the plotter
+uses to vary stroke thickness.
 
 Looking again at Figure 6 of Wolcott & Hilsenrath (1976), it seems possible to
 sort the available characters into the following typefaces:
@@ -92,9 +147,32 @@ While easily "fixable" in any number of ways, I do not consider this a bug, but
 instead a characteristic trait of this font, betraying its vector plotter
 nature.
 
-To aid the outlining procedure, some of the original characters had their
-published strokes reordered.  This is purely to help the outlining algorithm;
-the overall set of lines has not been changed.
+## Mathematics support
+
+Upright Hershey Serif includes OpenType math size variants for integrals,
+square roots, parentheses, brackets, and braces. The larger variants use
+principal-size Complex glyphs. Summation and product symbols also use
+principal-size Complex glyphs.
+
+## Samples
+
+Figures from Wolcott & Hilsenrath (1976), reproduced using the Hershey fonts.
+In the diff, original ink is red, reproduced ink is blue, and overlapping ink
+is dark.
+
+| Original | Reproduction | Diff |
+| --- | --- | --- |
+| ![Figure 7 original](samples/original/figure7.png) | ![Figure 7 reproduction](samples/generated/figure7.png) | ![Figure 7 diff](samples/generated/figure7.diff.png) |
+| ![Figure 8 original](samples/original/figure8.png) | ![Figure 8 reproduction](samples/generated/figure8.png) | ![Figure 8 diff](samples/generated/figure8.diff.png) |
+
+## Building the fonts
+
+Run `make fonts` with FontForge installed to generate all 26 TrueType files
+in `fonts/ttf/`. To build a single family and style, use its target from the
+table above, for example `make serif-display-italic`.
+
+After building the fonts, run `make fontimages` with `fontimage` installed to
+generate previews in `figures/fonts/`.
 
 ## References
 
@@ -143,6 +221,6 @@ header of the attachment named "part1" reads as follows:
     UUCP: {hplabs!hpdsd,pyramid}!octopus!pete
     Phone: 408/996-7746
 
-The original distribution is extracted in the "sources/origin" folder.  More
-information, acknowledgements, and terms for redistribution are found in the
-contained README file.
+The [original distribution](glyphs/origin/) includes a
+[README](glyphs/origin/README) with more information, acknowledgements, and
+terms for redistribution.

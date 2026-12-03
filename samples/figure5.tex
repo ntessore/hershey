@@ -1,0 +1,67 @@
+\documentclass{article}
+% Main-text cap height in the 288 dpi scan: 28 pixels.
+\usepackage[
+  paperwidth=473bp,paperheight=529bp,
+  left=19bp,right=17bp,top=7.8bp,bottom=6bp
+]{geometry}
+\pagestyle{empty}
+\usepackage[math-style=upright]{unicode-math}
+\setmainfont{HersheySerif-Regular.ttf}[
+  Path=../fonts/ttf/, BoldFont=HersheySerif-Bold.ttf
+]
+\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/]
+\usepackage[ngerman]{babel}
+\newcommand{\tensorA}{\symfrak{A}}
+\newcommand{\tensorB}{\symfrak{B}}
+
+\begin{document}
+\begin{center}
+Einstein: Zur einheitlichen Feldtheorie
+\end{center}
+\noindent der Divergenzbildungen bei Tensordichten von beliebigem Range:
+\begin{equation}
+  \tensorA^{\cdot ik}_{\cdot\,/i/k}-\tensorA^{\cdot ik}_{\cdot\,/k/i}
+  \equiv -\bigl(\tensorA^{\cdot ik}_{\cdot}\Lambda^\sigma_{ik}\bigr)_{/\sigma}
+  \tag{5}
+\end{equation}
+Die Punkte bei $\tensorA$ bedeuten beliebige Indizes, die in allen drei Gliedern der Gleichung dieselben sind, nämlich diejenigen, welche bei den Divergenzbildungen nicht betroffen werden.
+
+Der Beweis von (5) stützt sich ausser auf die Definitionsformel
+\begin{equation}
+  \tensorA^{\sigma\cdots i}_{\tau\cdots\,/i}
+  =\tensorA^{\sigma\cdots i}_{\tau\cdots\,,i}
+  +\tensorA^{\alpha\cdots i}_{\tau\cdots}\Lambda^\sigma_{\alpha i}\cdots
+  -\tensorA^{\sigma\cdots i}_{\alpha\cdots}\Lambda^\alpha_{\tau i}\cdots
+  \tag{6}
+\end{equation}
+insbesondere auf die Identität (2). Gleichung (5) hängt eng zusammen mit dem Vertauschungsgesetz der kovarianten Differentiation, das ich der Vollständigkeit halber ebenfalls angeben will. Sei $T$ ein beliebiger Tensor, dessen Indizes ich der Bequemlichkeit halber weglasse, so gilt
+\begin{equation}
+  T_{,i;k}-T_{,k;i}\equiv -T_{,\sigma}\Lambda^\sigma_{ik}
+  \tag{7}
+\end{equation}
+
+Von der Identität (5) machen wir nun Anwendung auf die Tensordichte $\tensorB^\alpha_{\underline{k}l}$ deren untere Indizes wir heraufgezogen denken. Wir finden so als einzige nicht triviale Identität
+\[
+  \tensorB^\alpha_{\underline{k}l/l/\alpha}
+  -\tensorB^\alpha_{\underline{k}l/\alpha/l}
+  \equiv -\bigl(\tensorB^\alpha_{\underline{k}l}\Lambda^\sigma_{l\alpha}\bigr)_{/\sigma}
+\]
+welche man mit Rücksicht auf (3b) auf die Form bringen kann
+\begin{equation}
+  \bigl(\tensorB^\alpha_{\underline{k}l/l}
+  -\tensorB^\sigma_{\underline{k}\tau}\Lambda^\alpha_{\sigma\tau}\bigr)_{/\alpha}\equiv 0
+  \tag{8}
+\end{equation}
+
+\begin{center}
+  3. Die Feldgleichungen.
+\end{center}
+
+Nachdem ich die Identität (3b) entdeckt hatte, war es mir klar, dass bei einer natürlichen einschränkenden Charakterisierung einer Mannigfaltigkeit von der ins Auge gefassten Art die Tensordichte $\tensorB^\alpha_{\underline{k}l}$ eine wichtige Rolle spielen müsse. Da deren Divergenz $\tensorB^\alpha_{\underline{k}l/\alpha}$ identisch verschwindet, war es der nächstliegende Gedanke, die Forderung aufzustellen (Feldgleichungen), dass auch die andere Divergenz $\tensorB^\alpha_{\underline{k}l/l}$ verschwinden solle. So gelangt man in der Tat zu Gleichungen, die in erster Näherung das bekannte Vakuumfeldgesetz der Gravitation liefern, wie es aus der bisherigen allgemeinen Relativitätstheorie bekannt ist.
+
+Dagegen ergab sich so keine Vektorbedingung für die $\phi_\alpha$, derart, dass alle $\phi_\alpha$ mit verschwindender Divergenz mit jenen Feldgleichungen vereinbar waren. Dies beruht darauf, dass in erster Näherung (wegen Vertauschbarkeit des gewöhnlichen Differenzierens) die Identität
+\[
+  \tensorB^\alpha_{\underline{k}l/l/\alpha}\equiv
+  \tensorB^\alpha_{\underline{k}l/\alpha/l}
+\]
+\end{document}

@@ -2,7 +2,7 @@
 
 This script can be called on the distributed *hersh.ocN* files::
 
-    cat hersh.oc? | python decode.py > hersh.yml
+    cat hersh.oc? | python decode.py > hersh.ini
 
 """
 
@@ -12,7 +12,7 @@ import sys
 origin = ord("R")
 
 # header
-print("[characters]")
+print("[glyphs]")
 
 # decode all lines
 for line in sys.stdin:

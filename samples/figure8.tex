@@ -1,0 +1,67 @@
+\documentclass{article}
+% Main-text cap height in the 288 dpi scan: 43 pixels.
+\usepackage[
+  paperwidth=320pt,paperheight=383pt,
+  left=40pt,right=45.2pt,top=26.2pt,bottom=18pt,
+  headheight=12pt,headsep=7.9pt,footskip=13.2pt
+]{geometry}
+\usepackage{fontspec}
+\setmainfont{HersheySerif-Medium.ttf}[
+  UprightFeatures={LetterSpace=-4},
+  Path=../fonts/ttf/,
+  ItalicFont=HersheySerif-Italic.ttf
+]
+\newfontface\figureeightheader{HersheySerifDisplay-Italic.ttf}[Path=../fonts/ttf/]
+
+\makeatletter
+\newcommand{\ps@figureeight}{%
+  \def\@oddhead{\hfil\figureeightheader\fontsize{12}{14}\selectfont
+    \spaceskip=7.3pt\relax The Rose Revived\hskip1.8pt\hfil}%
+  \def\@oddfoot{\hfil\normalfont\itshape\thepage\hfil}%
+  \let\@evenhead\@oddhead
+  \let\@evenfoot\@oddfoot
+}
+\makeatother
+\pagestyle{figureeight}
+
+\begin{document}
+\setcounter{page}{59}
+\setlength{\baselineskip}{12.45pt}
+\setlength{\parindent}{14.3pt}
+\hyphenpenalty=10000
+\frenchspacing
+\spaceskip=5pt plus 8pt minus 3pt\relax
+\tolerance=10000\relax
+
+\noindent
+% Preserve the scan’s line endings and justify each line.
+worth in 1793, and later gave us the China
+Monthly roses. A handful of these may be found
+in modern catalogues, but they are a little
+thin in texture and uncertain in design, and
+nearly all of them are scentless, so that I feel
+that they have been retained chiefly for their
+willingness to flower from May till December,\linebreak
+a merit for which at least ‘Cramoisie
+Superieure’ (Coquereau, 1832) deserves a place\linebreak
+in the garden (especially in its floriferous
+climbing form), though it may not possess all
+the character that we look for in an antique
+rose.
+
+The China Monthly roses, under the name
+‘Bengales’, seem to have been more popular
+on the continent than in this country, on the
+other hand,the contemporary Scotch Briars,\linebreak
+which occupy a similar niche in modern
+catalogues, enjoyed a much greater popularity
+in these islands than elsewhere.\ \ They were
+raised from our native Burnet Rose, originally,
+it is said (Miss Wilmot, \emph{The Genus Rosa}), by
+Robert Brown of Perth in 1793, and very rapidly
+several hundred varieties were produced, many\linebreak
+of which must have been scarcely
+distinguishable. Half a dozen or so are,
+fortunately, still easy to obtain.
+
+\end{document}
