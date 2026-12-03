@@ -376,7 +376,7 @@ def main(args):
                 simplify=False,
                 removeoverlap="contour",
             )
-            glyph.foreground += layer
+            glyph.setLayer(layer, "Fore")
             glyph.width = round((right - left) * unit)
             glyph.autoHint()
             _, ymin, _, ymax = glyph.boundingBox()
