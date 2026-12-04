@@ -232,7 +232,10 @@ While easily "fixable" in any number of ways, I do not consider this a bug, but
 instead a characteristic trait of this font, betraying its vector plotter
 nature.
 
-## Mathematics support
+## Typesetting and mathematics
+
+The Hershey fonts are designed for typesetting with LaTeX, using the
+`unicode-math` package for mathematics.
 
 Upright Hershey Serif includes OpenType math size variants for integrals,
 square roots, parentheses, brackets, and braces. The larger variants use
