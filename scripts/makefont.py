@@ -14,6 +14,7 @@ A font specification can also supply local definitions in [glyphs].
 A [feature.TAG] section may map a
 Unicode character name to an alternate glyph ID alongside its name and
 type options.
+For gsub_alternate, list the alternate glyph IDs in order, separated by commas.
 Encoded Latin f-ligatures are also exposed through the standard liga feature
 when the font contains their component letters.
 
@@ -23,6 +24,8 @@ sets the font's italic flags, and italic-angle gives its slant in degrees.
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
 larger glyph IDs by Unicode character name, in increasing size. The
 display-operator-min-height is expressed in source raster units.
+When [math] provides an index-baseline and index-cap-height, the ssty
+alternates use that source grid and are drawn at the font's nominal cap height.
 
 """
 
@@ -99,7 +102,9 @@ def load_glyphs(config, features):
             glyphs.update(config[section])
 
     for lookup in features.values():
-        used.update(value for key, value in lookup.items() if key not in ("name", "type"))
+        for key, value in lookup.items():
+            if key not in ("name", "type"):
+                used.update(feature_alternates(lookup, value))
     if "math" in config:
         for variants in config["math-variants"].values():
             used.update(variant.strip() for variant in variants.split(","))
@@ -140,6 +145,13 @@ def is_coordinate_pair(value):
             for coordinate in value
         )
     )
+
+
+def feature_alternates(lookup, value):
+    """Return the glyph IDs in one substitution rule."""
+    if lookup["type"] == "gsub_alternate":
+        return tuple(glyph.strip() for glyph in value.split(","))
+    return (value,)
 
 
 def parse_glyph(name, data):
@@ -266,19 +278,33 @@ def main(args):
 
     substitutions = {}
     for feature, lookup in features.items():
-        for character, alternate in lookup.items():
+        for character, value in lookup.items():
             if character in ("name", "type"):
                 continue
             if character not in charmap:
                 raise ValueError(f"[feature.{feature}] {character}: undefined base character")
-            if alternate not in glyphs:
-                raise ValueError(f"[feature.{feature}] {character}: undefined glyph {alternate}")
+            alternates = feature_alternates(lookup, value)
+            for alternate in alternates:
+                if alternate not in glyphs:
+                    raise ValueError(f"[feature.{feature}] {character}: undefined glyph {alternate}")
             base = charmap[character]
-            previous = substitutions.setdefault((feature, base), alternate)
-            if previous != alternate:
+            previous = substitutions.setdefault((feature, base), alternates)
+            if previous != alternates:
                 raise ValueError(
-                    f"[feature.{feature}] {base}: conflicting alternates {previous} and {alternate}"
+                    f"[feature.{feature}] {base}: conflicting alternates {previous} and {alternates}"
                 )
+
+    index_glyphs = set()
+    index_unit, index_baseline = unit, baseline
+    if config.has_option("math", "index-cap-height"):
+        index_unit = unit * capheight / config["math"].getfloat("index-cap-height")
+        index_baseline = config["math"].getfloat("index-baseline")
+        index_glyphs = {
+            alternate
+            for (feature, _), alternates in substitutions.items()
+            if feature == "ssty"
+            for alternate in alternates
+        }
 
     print("---")
     print(family)
@@ -366,9 +392,12 @@ def main(args):
             glyph = font.createChar(codepoints[0] if codepoints else -1, glyphname)
             if len(codepoints) > 1:
                 glyph.altuni = tuple((codepoint, -1, 0) for codepoint in codepoints[1:])
+            glyph_unit, glyph_baseline = unit, baseline
+            if glyphname in index_glyphs:
+                glyph_unit, glyph_baseline = index_unit, index_baseline
             layer = fontforge.layer()
             for stroke in strokes:
-                layer += draw(stroke, unit, left, baseline)
+                layer += draw(stroke, glyph_unit, left, glyph_baseline)
             layer.stroke(
                 "circular",
                 stroke_width,
@@ -377,7 +406,7 @@ def main(args):
                 removeoverlap="contour",
             )
             glyph.setLayer(layer, "Fore")
-            glyph.width = round((right - left) * unit)
+            glyph.width = round((right - left) * glyph_unit)
             glyph.autoHint()
             _, ymin, _, ymax = glyph.boundingBox()
             win_ascent = max(win_ascent, ceil(ymax))
@@ -390,8 +419,10 @@ def main(args):
         font.os2_windescent = win_descent
 
         # Set up substitutions once every glyph has been drawn.
-        for (feature, base), alternate in substitutions.items():
-            font[base].addPosSub(features[feature]["name"], alternate)
+        for (feature, base), alternates in substitutions.items():
+            lookup = features[feature]
+            replacement = alternates if lookup["type"] == "gsub_alternate" else alternates[0]
+            font[base].addPosSub(lookup["name"], replacement)
         for ligature, components in ligatures:
             font[ligature].addPosSub("standard-ligature-rules", components)
 
