@@ -4,6 +4,9 @@ Usage::
 
     fontforge -script scripts/makefont.py fonts/sans.ini
 
+The stroker builds the union of the areas swept by a circular pen. FontForge
+handles the glyphs, metrics, layout tables, hinting, and font export.
+
 [charmap] maps Unicode character names to glyph IDs. Glyph definitions
 are loaded from every INI file in the repository's glyphs directory.
 Glyph IDs begin with a number, followed by a name when available.
@@ -34,9 +37,12 @@ import os
 import sys
 import unicodedata
 from ast import literal_eval
+from cmath import phase, rect
 from collections import defaultdict
 from configparser import ConfigParser, Error
-from math import ceil, isfinite
+from dataclasses import dataclass
+from itertools import pairwise
+from math import ceil, floor, isfinite, pi, sqrt, tan, tau
 from pathlib import Path
 
 import fontforge
@@ -59,22 +65,335 @@ WEIGHT_CLASSES = {
 }
 
 
-def draw(path, unit, left, baseline):
-    """Draw a contour from a path."""
+def get_points(path, unit, left, baseline):
+    """Compute points from a path."""
+    return [((x - left) * unit, (baseline - y) * unit) for x, y in path]
 
-    contour = fontforge.contour()
-    contour.closed = path[0] == path[-1]
-    if contour.closed:
-        # Reverse the winding and let FontForge close the contour.
-        path = path[:0:-1]
-    for i, (x, y) in enumerate(path):
-        _x = (x - left) * unit
-        _y = (baseline - y) * unit
-        if i == 0:
-            contour.moveTo(_x, _y)
+
+# Tolerance for floating-point comparisons, in font units. The union is
+# computed before FontForge converts curves and quantizes the output.
+STROKE_EPSILON = 1e-7
+
+
+# Complex numbers represent two-dimensional points and vectors. Multiplying
+# by 1j rotates a vector counterclockwise by 90 degrees.
+def dot(a, b):
+    return (a.conjugate() * b).real
+
+
+def cross(a, b):
+    return (a.conjugate() * b).imag
+
+
+@dataclass(frozen=True)
+class Edge:
+    """A line segment or a counterclockwise circular arc."""
+
+    start: complex
+    end: complex
+    center: complex | None = None
+    sweep: float = 0
+
+    def point(self, t):
+        if self.center is None:
+            return self.start + (self.end - self.start) * t
+        return self.center + (self.start - self.center) * rect(1, t * self.sweep)
+
+    def parameter(self, point):
+        if abs(point - self.start) <= STROKE_EPSILON:
+            return 0.0
+        if abs(point - self.end) <= STROKE_EPSILON:
+            return 1.0
+        if self.center is None:
+            direction = self.end - self.start
+            t = dot(point - self.start, direction) / abs(direction)**2
+            if 0 < t < 1 and abs(self.point(t) - point) <= STROKE_EPSILON:
+                return t
         else:
-            contour.lineTo(_x, _y)
-    return contour
+            start = self.start - self.center
+            radial = point - self.center
+            angle = phase(start.conjugate() * radial) % tau
+            if abs(abs(radial) - abs(start)) <= STROKE_EPSILON and 0 < angle < self.sweep:
+                return angle / self.sweep
+        return None
+
+    def tangent(self, point):
+        if self.center is None:
+            return self.end - self.start
+        return 1j * (point - self.center)
+
+    def bounds(self):
+        # Arcs are split at the coordinate extrema on construction.
+        return bounds(self.start, self.end)
+
+
+def bounds(a, b, padding=0):
+    return (min(a.real, b.real) - padding, min(a.imag, b.imag) - padding,
+            max(a.real, b.real) + padding, max(a.imag, b.imag) + padding)
+
+
+def overlaps(a, b):
+    return (a[0] <= b[2] + STROKE_EPSILON and b[0] <= a[2] + STROKE_EPSILON
+            and a[1] <= b[3] + STROKE_EPSILON and b[1] <= a[3] + STROKE_EPSILON)
+
+
+def arcs(center, start, sweep):
+    """Emit counterclockwise arcs split at the four cardinal directions."""
+    angle = phase(start)
+    stop = angle + sweep
+    quarter = pi / 2
+    cuts = [angle]
+    for i in range(floor(angle / quarter) + 1, floor(stop / quarter) + 1):
+        if angle + STROKE_EPSILON < i * quarter < stop - STROKE_EPSILON:
+            cuts.append(i * quarter)
+    cuts.append(stop)
+    radius = abs(start)
+    first = center + start
+    for a, b in pairwise(cuts):
+        last = center + rect(radius, b)
+        yield Edge(first, last, center, b - a)
+        first = last
+
+
+def capsule_edges(a, b, radius):
+    if a == b:
+        yield from arcs(a, complex(radius), tau)
+        return
+    normal = 1j * (b - a) * (radius / abs(b - a))
+    yield Edge(a - normal, b - normal)
+    yield from arcs(b, -normal, pi)
+    yield Edge(b + normal, a + normal)
+    yield from arcs(a, normal, pi)
+
+
+def edge_intersections(a, b, radius):
+    """Return candidate intersections of the supporting lines and circles."""
+    if a.center is None and b.center is None:
+        u, v = a.end - a.start, b.end - b.start
+        delta = b.start - a.start
+        determinant = cross(u, v)
+        if abs(determinant) > STROKE_EPSILON * abs(u) * abs(v):
+            return (a.start + u * (cross(delta, v) / determinant),)
+        if abs(cross(delta, u)) <= STROKE_EPSILON * abs(u):
+            return a.start, a.end, b.start, b.end
+        return ()
+
+    if a.center is None or b.center is None:
+        line, circle = (a, b) if a.center is None else (b, a)
+        direction = line.end - line.start
+        unit = direction / abs(direction)
+        nearest = line.start + unit * dot(circle.center - line.start, unit)
+        distance = abs(circle.center - nearest)
+        if distance > radius + STROKE_EPSILON:
+            return ()
+        if abs(distance - radius) <= STROKE_EPSILON:
+            return (nearest,)
+        offset = unit * sqrt((radius - distance) * (radius + distance))
+        return nearest - offset, nearest + offset
+
+    delta = b.center - a.center
+    distance = abs(delta)
+    if distance <= STROKE_EPSILON:
+        return a.start, a.end, b.start, b.end
+    if distance > 2 * radius + STROKE_EPSILON:
+        return ()
+    middle = (a.center + b.center) / 2
+    if abs(distance - 2 * radius) <= STROKE_EPSILON:
+        return (middle,)
+    offset = 1j * delta / distance * sqrt((radius - distance / 2) * (radius + distance / 2))
+    return middle - offset, middle + offset
+
+
+def covered(point, outside, a, b, radius):
+    """Check whether another capsule covers the exterior side of a boundary."""
+    direction = b - a
+    nearest = a
+    if direction:
+        t = dot(point - a, direction) / abs(direction)**2
+        nearest += min(max(t, 0), 1) * direction
+    radial = point - nearest
+    distance = abs(radial)
+    return (distance < radius - STROKE_EPSILON
+            or (abs(distance - radius) <= STROKE_EPSILON and dot(radial, outside) < 0))
+
+
+def boundary_edges(segments, radius):
+    capsules = [(a, b, bounds(a, b, radius)) for a, b in segments]
+    edges = [(edge, owner, edge.bounds())
+             for owner, (a, b, _) in enumerate(capsules)
+             for edge in capsule_edges(a, b, radius)]
+    cuts = [[0.0, 1.0] for _ in edges]
+    for i, (a, owner, box) in enumerate(edges):
+        for j in range(i + 1, len(edges)):
+            b, other, other_box = edges[j]
+            if owner == other or not overlaps(box, other_box):
+                continue
+            for point in edge_intersections(a, b, radius):
+                ta, tb = a.parameter(point), b.parameter(point)
+                if ta is not None and tb is not None:
+                    cuts[i].append(ta)
+                    cuts[j].append(tb)
+
+    for (edge, owner, box), parameters in zip(edges, cuts):
+        neighbors = [(a, b) for i, (a, b, other_box) in enumerate(capsules)
+                     if i != owner and overlaps(box, other_box)]
+        for a, b in pairwise(sorted(set(parameters))):
+            start, end = edge.point(a), edge.point(b)
+            if abs(end - start) <= STROKE_EPSILON:
+                continue
+            mid = edge.point((a + b) / 2)
+            outside = -1j * edge.tangent(mid)
+            if not any(covered(mid, outside, x, y, radius) for x, y in neighbors):
+                yield Edge(start, end, edge.center, edge.sweep * (b - a))
+
+
+def trace_contours(edges):
+    """Join the boundary pieces at a shared vertex, keeping ink to the left."""
+    vertices = []
+    buckets = defaultdict(list)
+
+    def vertex(point):
+        x, y = floor(point.real / STROKE_EPSILON), floor(point.imag / STROKE_EPSILON)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for index in buckets[x + dx, y + dy]:
+                    if abs(point - vertices[index]) <= STROKE_EPSILON:
+                        return index
+        index = len(vertices)
+        vertices.append(point)
+        buckets[x, y].append(index)
+        return index
+
+    outgoing = defaultdict(dict)
+    for edge in edges:
+        start, end = vertex(edge.start), vertex(edge.end)
+        if start != end:
+            # Coincident arcs have the same endpoints and source center.
+            outgoing[start][end, edge.center] = edge
+
+    while outgoing:
+        start = current = next(iter(outgoing))
+        path = []
+        incoming = None
+        while True:
+            choices = outgoing.get(current)
+            if not choices:
+                raise ValueError(f"capsule union has an open boundary at {vertices[current]}")
+
+            def turn(edge):
+                tangent = edge.tangent(vertices[current])
+                angle = phase(tangent.conjugate() * -incoming) % tau
+                # A zero turn would double back at a point contact.
+                return tau if angle < STROKE_EPSILON else angle
+
+            key = (min(choices, key=lambda key: turn(choices[key]))
+                   if incoming is not None and len(choices) > 1 else next(iter(choices)))
+            edge = choices.pop(key)
+            if not choices:
+                del outgoing[current]
+            end = key[0]
+            path.append(Edge(vertices[current], vertices[end], edge.center, edge.sweep))
+            if end == start:
+                break
+            current = end
+            incoming = edge.tangent(vertices[end])
+        yield path
+
+
+def merge_stroke_edges(path):
+    """Remove subdivisions on the same line or arc, retaining arc extrema."""
+    merged = []
+    for edge in path:
+        if merged:
+            prev = merged[-1]
+            if prev.center is None and edge.center is None:
+                u, v = prev.end - prev.start, edge.end - edge.start
+                if dot(u, v) > 0 and abs(cross(u, v)) <= STROKE_EPSILON * abs(u):
+                    merged[-1] = Edge(prev.start, edge.end)
+                    continue
+            elif prev.center == edge.center:
+                radial = edge.start - edge.center
+                sweep = prev.sweep + edge.sweep
+                if (sweep <= pi / 2 + STROKE_EPSILON
+                        and min(abs(radial.real), abs(radial.imag)) > STROKE_EPSILON):
+                    merged[-1] = Edge(prev.start, edge.end, edge.center, sweep)
+                    continue
+        merged.append(edge)
+    return merged
+
+
+def collapses_on_grid(path):
+    """Check whether a straight contour has no area on the TrueType grid."""
+    if any(edge.center is not None for edge in path):
+        return False
+    points = [complex(round(edge.start.real), round(edge.start.imag)) for edge in path]
+    origin = points[0]
+    axis = next((point - origin for point in points if point != origin), 0j)
+    return all(cross(axis, point - origin) == 0 for point in points)
+
+
+def grid_point(point):
+    return round(point.real), round(point.imag)
+
+
+def draw_quadratic_arc(pen, edge):
+    """Approximate a clockwise arc using short, tangent-matched quadratics."""
+    pieces = ceil(edge.sweep / (pi / 4))
+    tangent_scale = tan(edge.sweep / (2 * pieces))
+    start = edge.end
+    for i in range(pieces - 1, -1, -1):
+        end = edge.point(i / pieces) if i else edge.start
+        control = start - tangent_scale * edge.tangent(start)
+        first, last = grid_point(start), grid_point(end)
+        if first != last:
+            handle = grid_point(control)
+            # A collinear quadratic can double back after rounding. Keep
+            # only the line between its endpoints in that case.
+            if cross(complex(*last) - complex(*first), complex(*handle) - complex(*first)):
+                pen.qCurveTo(handle, last)
+            else:
+                pen.lineTo(last)
+        start = end
+
+
+def stroke_to_pen(strokes, width, pen, *, quadratic=False):
+    """Sweep a circular pen over the centerlines and write closed outlines."""
+    if not isfinite(width) or width <= 0:
+        raise ValueError("stroke width must be finite and positive")
+    segments = {}
+    for stroke in strokes:
+        points = tuple(stroke)
+        sides = [(a, b) for a, b in pairwise(points) if a != b]
+        if points and not sides:
+            sides = [(points[0], points[0])]
+        for a, b in sides:
+            if b < a:
+                a, b = b, a
+            segments[complex(*a), complex(*b)] = None
+
+    def xy(point):
+        return point.real, point.imag
+
+    for path in trace_contours(boundary_edges(segments, width / 2)):
+        path = merge_stroke_edges(path)
+        if quadratic and collapses_on_grid(path):
+            continue
+        # FontForge's outer outlines run clockwise. Reverse each contour,
+        # including counters, to retain the relative winding.
+        coordinates = grid_point if quadratic else xy
+        pen.moveTo(coordinates(path[-1].end))
+        for edge in reversed(path):
+            if edge.center is None:
+                if not quadratic or coordinates(edge.start) != coordinates(edge.end):
+                    pen.lineTo(coordinates(edge.start))
+            elif quadratic:
+                draw_quadratic_arc(pen, edge)
+            else:
+                factor = 4 / 3 * tan(edge.sweep / 4)
+                control1 = edge.end - factor * edge.tangent(edge.end)
+                control2 = edge.start + factor * edge.tangent(edge.start)
+                pen.curveTo(xy(control1), xy(control2), xy(edge.start))
+        pen.closePath()
 
 
 def load_glyphs(config, features):
@@ -335,6 +654,8 @@ def main(args):
 
         # create the new font and set metadata
         font = fontforge.font()
+        quadratic = args.format.lower() == "ttf"
+        font.is_quadratic = quadratic
         font.encoding = "UnicodeFull"
         font.em = EM
         font.weight = weight
@@ -395,19 +716,20 @@ def main(args):
             glyph_unit, glyph_baseline = unit, baseline
             if glyphname in index_glyphs:
                 glyph_unit, glyph_baseline = index_unit, index_baseline
-            layer = fontforge.layer()
-            for stroke in strokes:
-                layer += draw(stroke, glyph_unit, left, glyph_baseline)
-            layer.stroke(
-                "circular",
-                stroke_width,
-                extrema=True,
-                simplify=False,
-                removeoverlap="contour",
+            pen = glyph.glyphPen()
+            centerlines = (
+                get_points(stroke, glyph_unit, left, glyph_baseline)
+                for stroke in strokes
             )
-            glyph.setLayer(layer, "Fore")
+            try:
+                stroke_to_pen(
+                    centerlines, stroke_width, pen,
+                    quadratic=quadratic,
+                )
+            except ValueError as exc:
+                raise ValueError(f"{fullname}, glyph {glyphname}: {exc}") from exc
+            del pen
             glyph.width = round((right - left) * glyph_unit)
-            glyph.autoHint()
             _, ymin, _, ymax = glyph.boundingBox()
             win_ascent = max(win_ascent, ceil(ymax))
             win_descent = max(win_descent, ceil(-ymin))
@@ -446,7 +768,7 @@ def main(args):
 
 if __name__ == "__main__":
     # construct the command line parser
-    parser = argparse.ArgumentParser(prog="makefont")
+    parser = argparse.ArgumentParser()
     parser.add_argument(
         "config",
         nargs="+",
