@@ -46,6 +46,8 @@ Greek letters, numerals, mathematical script letters, and other symbols.
 <br>
 <img alt="Hershey Sans Bold" src="figures/fonts/HersheySans-Bold.png">
 <br>
+<img alt="Hershey Sans ExtraBold" src="figures/fonts/HersheySans-ExtraBold.png">
+<br>
 <img alt="Hershey Sans Black" src="figures/fonts/HersheySans-Black.png">
 </details>
 
@@ -61,6 +63,8 @@ letters.
 <details>
 <summary>Upright fonts in this family</summary>
 <br>
+<img alt="Hershey Serif Light" src="figures/fonts/HersheySerif-Light.png">
+<br>
 <img alt="Hershey Serif Regular" src="figures/fonts/HersheySerif-Regular.png">
 <br>
 <img alt="Hershey Serif Medium" src="figures/fonts/HersheySerif-Medium.png">
@@ -69,7 +73,27 @@ letters.
 <br>
 <img alt="Hershey Serif Bold" src="figures/fonts/HersheySerif-Bold.png">
 <br>
+<img alt="Hershey Serif ExtraBold" src="figures/fonts/HersheySerif-ExtraBold.png">
+<br>
 <img alt="Hershey Serif Black" src="figures/fonts/HersheySerif-Black.png">
+</details>
+
+<details>
+<summary>Italic fonts in this family</summary>
+<br>
+<img alt="Hershey Serif Light Italic" src="figures/fonts/HersheySerif-LightItalic.png">
+<br>
+<img alt="Hershey Serif Italic" src="figures/fonts/HersheySerif-Italic.png">
+<br>
+<img alt="Hershey Serif Medium Italic" src="figures/fonts/HersheySerif-MediumItalic.png">
+<br>
+<img alt="Hershey Serif SemiBold Italic" src="figures/fonts/HersheySerif-SemiBoldItalic.png">
+<br>
+<img alt="Hershey Serif Bold Italic" src="figures/fonts/HersheySerif-BoldItalic.png">
+<br>
+<img alt="Hershey Serif ExtraBold Italic" src="figures/fonts/HersheySerif-ExtraBoldItalic.png">
+<br>
+<img alt="Hershey Serif Black Italic" src="figures/fonts/HersheySerif-BlackItalic.png">
 </details>
 
 ### Hershey Sans Display
@@ -82,6 +106,8 @@ principal-size Duplex Roman set.
 <details>
 <summary>Fonts in this family</summary>
 <br>
+<img alt="Hershey Sans Display Light" src="figures/fonts/HersheySansDisplay-Light.png">
+<br>
 <img alt="Hershey Sans Display Regular" src="figures/fonts/HersheySansDisplay-Regular.png">
 <br>
 <img alt="Hershey Sans Display Medium" src="figures/fonts/HersheySansDisplay-Medium.png">
@@ -89,6 +115,8 @@ principal-size Duplex Roman set.
 <img alt="Hershey Sans Display SemiBold" src="figures/fonts/HersheySansDisplay-SemiBold.png">
 <br>
 <img alt="Hershey Sans Display Bold" src="figures/fonts/HersheySansDisplay-Bold.png">
+<br>
+<img alt="Hershey Sans Display ExtraBold" src="figures/fonts/HersheySansDisplay-ExtraBold.png">
 <br>
 <img alt="Hershey Sans Display Black" src="figures/fonts/HersheySansDisplay-Black.png">
 </details>
@@ -98,7 +126,57 @@ principal-size Duplex Roman set.
 Hershey Serif Display uses principal-size Triplex Roman and Triplex Italic
 glyphs. Both styles include Latin letters, numerals, and punctuation.
 
-## Why another Hershey font?
+![Hershey Serif Display](figures/fonts/HersheySerifDisplay-Regular.png)
+
+<details>
+<summary>Upright fonts in this family</summary>
+<br>
+<img alt="Hershey Serif Display Light" src="figures/fonts/HersheySerifDisplay-Light.png">
+<br>
+<img alt="Hershey Serif Display Regular" src="figures/fonts/HersheySerifDisplay-Regular.png">
+<br>
+<img alt="Hershey Serif Display Medium" src="figures/fonts/HersheySerifDisplay-Medium.png">
+<br>
+<img alt="Hershey Serif Display SemiBold" src="figures/fonts/HersheySerifDisplay-SemiBold.png">
+<br>
+<img alt="Hershey Serif Display Bold" src="figures/fonts/HersheySerifDisplay-Bold.png">
+<br>
+<img alt="Hershey Serif Display ExtraBold" src="figures/fonts/HersheySerifDisplay-ExtraBold.png">
+<br>
+<img alt="Hershey Serif Display Black" src="figures/fonts/HersheySerifDisplay-Black.png">
+</details>
+
+<details>
+<summary>Italic fonts in this family</summary>
+<br>
+<img alt="Hershey Serif Display Light Italic" src="figures/fonts/HersheySerifDisplay-LightItalic.png">
+<br>
+<img alt="Hershey Serif Display Italic" src="figures/fonts/HersheySerifDisplay-Italic.png">
+<br>
+<img alt="Hershey Serif Display Medium Italic" src="figures/fonts/HersheySerifDisplay-MediumItalic.png">
+<br>
+<img alt="Hershey Serif Display SemiBold Italic" src="figures/fonts/HersheySerifDisplay-SemiBoldItalic.png">
+<br>
+<img alt="Hershey Serif Display Bold Italic" src="figures/fonts/HersheySerifDisplay-BoldItalic.png">
+<br>
+<img alt="Hershey Serif Display ExtraBold Italic" src="figures/fonts/HersheySerifDisplay-ExtraBoldItalic.png">
+<br>
+<img alt="Hershey Serif Display Black Italic" src="figures/fonts/HersheySerifDisplay-BlackItalic.png">
+</details>
+
+### Hershey Gothic German
+
+![Hershey Gothic German Regular](figures/fonts/HersheyGothicGerman-Regular.png)
+
+### Hershey Gothic English
+
+![Hershey Gothic English Regular](figures/fonts/HersheyGothicEnglish-Regular.png)
+
+### Hershey Gothic Italian
+
+![Hershey Gothic Italian Regular](figures/fonts/HersheyGothicItalian-Regular.png)
+
+## Why another Hershey font project?
 
 There are many attempts to bring the iconic vector fonts by Dr. A. V. Hershey
 into a modern format.  In my experience, these generally suffer from confusion
@@ -174,7 +252,7 @@ is dark.
 
 ## Building the fonts
 
-Run `make fonts` with FontForge installed to generate all 43 TrueType files
+Run `make fonts` with FontForge installed to generate all 46 TrueType files
 in `fonts/ttf/`. To build a single family and style, use its target from the
 table above, for example `make serif-display-italic`.
 
