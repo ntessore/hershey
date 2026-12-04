@@ -1,8 +1,8 @@
 # Hershey glyph design
 
-Use this reference when adding or adapting stroke glyphs. The excerpts below
-retain the reports' wording with line wrapping and spacing normalized. Page
-numbers refer to the printed reports.
+Use this reference when adding or adapting stroke glyphs and setting math
+metrics. Block quotations retain the reports' wording with line wrapping and
+spacing normalized. Page numbers refer to the printed reports.
 
 ## A. V. Hershey, Calligraphy for Computers (1967)
 Naval Weapons Laboratory Report 2101
@@ -68,6 +68,45 @@ Naval Weapons Laboratory Report 2101
 > The primary criterion for a choice between character designs is based on
 > what looks best. Attempts to apply mathematical rules have not been entirely
 > adequate.
+
+## A. V. Hershey, FORTRAN IV Programming for Cartography and Typography (1969)
+
+Naval Weapons Laboratory Technical Report TR-2339, AD703220
+
+### Character spacing, pp. 9–12
+
+- **Design sizes.** The principal capitals span 21 raster units between serif
+  centerlines, with an em of 32. Index capitals span 13 units. Hershey gives the
+  index em as 20 here (p. 10). Wolcott and Hilsenrath give 21 in 1976 (§4.1).
+  The capital heights agree. The 1967 report (p. 13) cites 10-point principal
+  type and 6-point index type as its printing model.
+- **Script placement.** The `SB` and `SP` controls select the same index
+  drawings and move the line to subscript or superscript level. Place those
+  line centers 10 raster units below or above the principal center (pp. 9,
+  12). Insert 2 units before the next character on a principal-to-superscript
+  or a subscript-to-principal transition to account for italic slant (p. 11).
+
+### Mathematics, pp. 15–16
+
+- **Script contents.** A subscript or superscript can itself be a complete
+  line. The report specifies one index repertoire for both subscript and
+  superscript positions. It gives no separate size for nested
+  scripts. Set letter symbols in italic and abbreviations in roman.
+- **Case fractions.** In a normal-size line, use index numerals. Raise the
+  numerator 12 raster units and lower the denominator 12. Leave 4 units
+  between these fractions or abbreviations and adjacent symbols.
+- **Built-up fractions.** Each operand is a complete line. Center the
+  numerator 24 raster units above the bar and the denominator 24 below it.
+  Leave half an en on either side of the fraction. Hershey plots the bars
+  separately after positioning the expression. The report specifies no
+  separate fraction-bar weight for scripts.
+- **Operator spacing.** Set half an en between conjunctive or predicative
+  signs and their neighbors, equivalent to 8 raster units at principal size
+  or 6 at index size.
+- **Delimiters and limits.** At each design size, use the smaller parentheses,
+  integrals, and radicals for single lines and the larger ones for lines with
+  built-up fractions. At normal size, place sum and integral limits 20 raster
+  units above or below a single line, or 30 for a line with built-up fractions.
 
 
 ## Wolcott and Hilsenrath (1976)
@@ -140,3 +179,24 @@ A Contribution to Computer Typesetting Techniques, NBS Special Publication 424
    and put each continuous pen stroke on its own indented line. Add the
    Unicode mapping to the relevant font INI. Compare the generated glyph with
    its neighbors at typical display sizes and at a heavy weight.
+
+### Applying the math layout rules
+
+- **Script glyphs.** Serif uses the same original Complex index glyph in both
+  OpenType `ssty` positions. The generator aligns the index outlines on source
+  baseline y=6 and pre-scales their coordinates, advances, and strokes by the
+  reciprocal of the first-level script scale. At Serif's current 80% and 60%
+  scales, first-level scripts reproduce the native index drawing and nested
+  scripts render at 75% of it. The nested tier is a TeX layout choice. See
+  [Serif's math settings](../fonts/serif.ini) and [the generator](../scripts/makefont.py).
+- **Display fractions.** In Serif, the principal source center y=0 is 9
+  raster units above the baseline, at the math axis. The bar is also on that
+  axis. For principal-size operands the two baseline shifts thus follow
+  Hershey's 24-unit center offsets. At 1,024 font units per 32-unit em, each
+  shift is 768 font units. OpenType's separate ink-gap fields set minimum
+  clearance and can move tall operands farther from the bar.
+- **Rule thickness.** A static OpenType MATH table supplies one
+  `FractionRuleThickness` for all fraction styles. Serif sets it from the
+  principal drawing stroke width. TeX scales the rule with the math style,
+  independently of the compensated index outlines. See the
+  [OpenType MATH specification](https://learn.microsoft.com/en-us/typography/opentype/spec/math#mathconstants-table).

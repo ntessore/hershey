@@ -27,7 +27,8 @@ sets the font's italic flags, and italic-angle gives its slant in degrees.
 
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
 larger glyph IDs by Unicode character name, in increasing size. The
-display-operator-min-height is expressed in source raster units.
+display-operator-min-height and fraction-display-center-offset are
+expressed in source raster units.
 The optional script-percent-scale-down and scriptscript-percent-scale-down
 values are percentages of the normal math size.
 When [math] provides an index-baseline, the ssty alternates use that
@@ -521,6 +522,12 @@ def set_math(font, config, unit, baseline, stroke_width):
     )
     math.UpperLimitGapMin = math.LowerLimitGapMin = round(3 * unit)
     math.FractionRuleThickness = math.RadicalRuleThickness = round(stroke_width)
+    if config.has_option("math", "fraction-display-center-offset"):
+        offset = config["math"].getfloat("fraction-display-center-offset")
+        # The glyph center and the fraction bar are both on the math axis.
+        shift = round(offset * unit)
+        math.FractionNumeratorDisplayStyleShiftUp = shift
+        math.FractionDenominatorDisplayStyleShiftDown = shift
     glyph_variants = {}
     for character, variants in config["math-variants"].items():
         if character not in config["charmap"]:
