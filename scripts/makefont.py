@@ -18,6 +18,7 @@ A [feature.TAG] section may map a
 Unicode character name to an alternate glyph ID alongside its name and
 type options.
 For gsub_alternate, list the alternate glyph IDs in order, separated by commas.
+A single ssty alternate is used at both script levels.
 Encoded Latin f-ligatures are also exposed through the standard liga feature
 when the font contains their component letters.
 
@@ -27,8 +28,11 @@ sets the font's italic flags, and italic-angle gives its slant in degrees.
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
 larger glyph IDs by Unicode character name, in increasing size. The
 display-operator-min-height is expressed in source raster units.
-When [math] provides an index-baseline and index-cap-height, the ssty
-alternates use that source grid and are drawn at the font's nominal cap height.
+The optional script-percent-scale-down and scriptscript-percent-scale-down
+values are percentages of the normal math size.
+When [math] provides an index-baseline, the ssty alternates use that
+baseline and are scaled inversely to script-percent-scale-down so they
+render at their source raster size in first-level scripts.
 
 """
 
@@ -509,6 +513,12 @@ def set_math(font, config, unit, baseline, stroke_width):
     math.AxisHeight = round(baseline * unit)
     display_height = config["math"].getfloat("display-operator-min-height")
     math.DisplayOperatorMinHeight = round(display_height * unit)
+    math.ScriptPercentScaleDown = config["math"].getint(
+        "script-percent-scale-down", fallback=math.ScriptPercentScaleDown
+    )
+    math.ScriptScriptPercentScaleDown = config["math"].getint(
+        "scriptscript-percent-scale-down", fallback=math.ScriptScriptPercentScaleDown
+    )
     math.UpperLimitGapMin = math.LowerLimitGapMin = round(3 * unit)
     math.FractionRuleThickness = math.RadicalRuleThickness = round(stroke_width)
     glyph_variants = {}
@@ -603,6 +613,8 @@ def main(args):
             if character not in charmap:
                 raise ValueError(f"[feature.{feature}] {character}: undefined base character")
             alternates = feature_alternates(lookup, value)
+            if feature == "ssty" and lookup["type"] == "gsub_alternate" and len(alternates) == 1:
+                alternates *= 2
             for alternate in alternates:
                 if alternate not in glyphs:
                     raise ValueError(f"[feature.{feature}] {character}: undefined glyph {alternate}")
@@ -614,10 +626,14 @@ def main(args):
                 )
 
     index_glyphs = set()
-    index_unit, index_baseline = unit, baseline
-    if config.has_option("math", "index-cap-height"):
-        index_unit = unit * capheight / config["math"].getfloat("index-cap-height")
+    index_baseline = baseline
+    index_scale = 1.0
+    if config.has_option("math", "index-baseline"):
         index_baseline = config["math"].getfloat("index-baseline")
+        script_percent = config["math"].getint("script-percent-scale-down", fallback=100)
+        if script_percent <= 0:
+            raise ValueError("script-percent-scale-down must be positive with index-baseline")
+        index_scale = 100 / script_percent
         index_glyphs = {
             alternate
             for (feature, _), alternates in substitutions.items()
@@ -713,9 +729,10 @@ def main(args):
             glyph = font.createChar(codepoints[0] if codepoints else -1, glyphname)
             if len(codepoints) > 1:
                 glyph.altuni = tuple((codepoint, -1, 0) for codepoint in codepoints[1:])
-            glyph_unit, glyph_baseline = unit, baseline
+            glyph_baseline, glyph_scale = baseline, 1.0
             if glyphname in index_glyphs:
-                glyph_unit, glyph_baseline = index_unit, index_baseline
+                glyph_baseline, glyph_scale = index_baseline, index_scale
+            glyph_unit = unit * glyph_scale
             pen = glyph.glyphPen()
             centerlines = (
                 get_points(stroke, glyph_unit, left, glyph_baseline)
@@ -723,7 +740,7 @@ def main(args):
             )
             try:
                 stroke_to_pen(
-                    centerlines, stroke_width, pen,
+                    centerlines, stroke_width * glyph_scale, pen,
                     quadratic=quadratic,
                 )
             except ValueError as exc:
