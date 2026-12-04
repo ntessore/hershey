@@ -29,7 +29,9 @@
 \begin{document}
 \setlength{\baselineskip}{19.4pt}
 \raggedright
-The quick brown fox jumps over the lazy dog.\\
+% Match the first row's word positions in the reference scan.
+{\spaceskip=\dimexpr\fontdimen2\font-0.30pt\relax
+The quick brown fox jumps over the lazy dog.}\\
 \textsf{The quick brown fox jumps over the lazy dog.}\\
 \textsansdisplay{The quick brown fox jumps over the lazy dog.}\\
 The quick brown fox jumps over the lazy dog.\\
@@ -41,6 +43,8 @@ The quick brown fox jumps over the lazy dog.\\
 \(\symscr{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \textsf{Θε υιχκ βρον οξ υμψ οερ ϑε λαζυ δογ.}\\
 Τηε ϑυιχκ βροων φοξ zυμπσ οzερ τηε λαζψ δογ!\\
+% There's a small extra skip here in the original.
+\vskip-0.5pt
 {\gothicenglishfamily The quick brown fox jumps over the lazy dog.}\\
 {\gothicgermanfamily The quick brown fox jumps over the lazy dog.}\\
 {\gothicitalianfamily The quick brown fox jumps over the lazy dog.}\\
