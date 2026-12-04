@@ -12,26 +12,43 @@ FONTS = \
 	HersheySans-Medium \
 	HersheySans-SemiBold \
 	HersheySans-Bold \
+	HersheySans-ExtraBold \
 	HersheySans-Black \
+	HersheySansDisplay-Light \
 	HersheySansDisplay-Regular \
 	HersheySansDisplay-Medium \
 	HersheySansDisplay-SemiBold \
 	HersheySansDisplay-Bold \
+	HersheySansDisplay-ExtraBold \
 	HersheySansDisplay-Black \
+	HersheySerif-Light \
 	HersheySerif-Regular \
 	HersheySerif-Medium \
 	HersheySerif-SemiBold \
 	HersheySerif-Bold \
+	HersheySerif-ExtraBold \
 	HersheySerif-Black \
+	HersheySerifDisplay-Light \
 	HersheySerifDisplay-Regular \
 	HersheySerifDisplay-Medium \
+	HersheySerifDisplay-SemiBold \
+	HersheySerifDisplay-Bold \
+	HersheySerifDisplay-ExtraBold \
+	HersheySerifDisplay-Black \
+	HersheySerif-LightItalic \
 	HersheySerif-Italic \
 	HersheySerif-MediumItalic \
 	HersheySerif-SemiBoldItalic \
 	HersheySerif-BoldItalic \
+	HersheySerif-ExtraBoldItalic \
 	HersheySerif-BlackItalic \
+	HersheySerifDisplay-LightItalic \
 	HersheySerifDisplay-Italic \
-	HersheySerifDisplay-MediumItalic
+	HersheySerifDisplay-MediumItalic \
+	HersheySerifDisplay-SemiBoldItalic \
+	HersheySerifDisplay-BoldItalic \
+	HersheySerifDisplay-ExtraBoldItalic \
+	HersheySerifDisplay-BlackItalic
 
 .PHONY: help fonts fontimages $(FONT_FAMILIES)
 

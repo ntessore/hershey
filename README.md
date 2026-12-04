@@ -3,19 +3,19 @@
 ## Overview
 
 This project converts A. V. Hershey's vector glyphs into TrueType outline fonts.
-The four families provide 26 faces, including upright and italic styles in
+The four families provide 43 faces, including upright and italic styles in
 both serif families.
 
 ## Fonts
 
 | Family | Style | Weights | Make target |
 | --- | --- | --- | --- |
-| Hershey Sans | Upright | ExtraLight, Light, Regular, Medium, SemiBold, Bold, Black | `sans` |
-| Hershey Sans Display | Upright | Regular, Medium, SemiBold, Bold, Black | `sans-display` |
-| Hershey Serif | Upright | Regular, Medium, SemiBold, Bold, Black | `serif` |
-| Hershey Serif | Italic | Regular, Medium, SemiBold, Bold, Black | `serif-italic` |
-| Hershey Serif Display | Upright | Regular, Medium | `serif-display` |
-| Hershey Serif Display | Italic | Regular, Medium | `serif-display-italic` |
+| Hershey Sans | Upright | ExtraLight, Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `sans` |
+| Hershey Sans Display | Upright | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `sans-display` |
+| Hershey Serif | Upright | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif` |
+| Hershey Serif | Italic | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-italic` |
+| Hershey Serif Display | Upright | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-display` |
+| Hershey Serif Display | Italic | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-display-italic` |
 
 ### Hershey Sans
 
@@ -167,7 +167,7 @@ is dark.
 
 ## Building the fonts
 
-Run `make fonts` with FontForge installed to generate all 26 TrueType files
+Run `make fonts` with FontForge installed to generate all 43 TrueType files
 in `fonts/ttf/`. To build a single family and style, use its target from the
 table above, for example `make serif-display-italic`.
 
