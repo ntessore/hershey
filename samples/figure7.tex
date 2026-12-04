@@ -38,16 +38,14 @@ The quick brown fox jumps over the lazy dog.\\
 \(\symscr{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \textsf{Θε υιχκ βρον οξ υμψ οερ ϑε λαζυ δογ.}\\
 Τηε ϑυιχκ βροων φοξ zυμπσ οzερ τηε λαζψ δογ!\\
-% English, German, and Italian Gothic share a Fraktur coverage test.
+% Only the German Gothic outlines are encoded as mathematical Fraktur.
+\strut\\
 \iffontchar\font"1D517\relax % Fraktur capital T
   \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
-  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
-  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \else
-  \GenericWarning{}{Figure 7: Hershey Serif has no Fraktur pangram; leaving the Gothic rows blank}%
-  \strut\\
-  \strut\\
+  \GenericWarning{}{Figure 7: Hershey Serif has no Fraktur pangram; leaving the German Gothic row blank}%
   \strut\\
 \fi
+\strut\\
 Те уичк брон фоь умпс овер те лазы дог.
 \end{document}
