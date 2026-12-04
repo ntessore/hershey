@@ -3,7 +3,7 @@
 ## Overview
 
 This project converts A. V. Hershey's vector glyphs into TrueType outline fonts.
-The four families provide 43 faces, including upright and italic styles in
+The seven families provide 46 faces, including upright and italic styles in
 both serif families.
 
 ## Fonts
@@ -16,6 +16,13 @@ both serif families.
 | Hershey Serif | Italic | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-italic` |
 | Hershey Serif Display | Upright | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-display` |
 | Hershey Serif Display | Italic | Light, Regular, Medium, SemiBold, Bold, ExtraBold, Black | `serif-display-italic` |
+| Hershey Gothic German | Upright | Regular | `gothic-german` |
+| Hershey Gothic English | Upright | Regular | `gothic-english` |
+| Hershey Gothic Italian | Upright | Regular | `gothic-italian` |
+
+The Gothic faces use the principal-size Hershey alphabets with shared Gothic
+digits and punctuation. Hershey Gothic German includes ß and provides alternate
+forms for z and ß through OpenType stylistic set 1 (`ss01`).
 
 ### Hershey Sans
 

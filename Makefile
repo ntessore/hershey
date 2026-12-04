@@ -3,7 +3,8 @@ FONTIMAGE = fontimage
 
 FONTIMAGE_FLAGS ?= --pixelsize 150
 
-FONT_FAMILIES = sans sans-display serif serif-display serif-italic serif-display-italic
+FONT_FAMILIES = sans sans-display serif serif-display serif-italic serif-display-italic \
+	gothic-german gothic-english gothic-italian
 
 FONTS = \
 	HersheySans-ExtraLight \
@@ -48,7 +49,10 @@ FONTS = \
 	HersheySerifDisplay-SemiBoldItalic \
 	HersheySerifDisplay-BoldItalic \
 	HersheySerifDisplay-ExtraBoldItalic \
-	HersheySerifDisplay-BlackItalic
+	HersheySerifDisplay-BlackItalic \
+	HersheyGothicGerman-Regular \
+	HersheyGothicEnglish-Regular \
+	HersheyGothicItalian-Regular
 
 .PHONY: help fonts fontimages $(FONT_FAMILIES)
 

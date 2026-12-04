@@ -16,6 +16,9 @@
 \newfontfamily\serifdisplayfamily{HersheySerifDisplay-Regular.ttf}[
   Path=../fonts/ttf/, ItalicFont=HersheySerifDisplay-Italic.ttf
 ]
+\newfontfamily\gothicenglishfamily{HersheyGothicEnglish-Regular.ttf}[Path=../fonts/ttf/]
+\newfontfamily\gothicgermanfamily{HersheyGothicGerman-Regular.ttf}[Path=../fonts/ttf/]
+\newfontfamily\gothicitalianfamily{HersheyGothicItalian-Regular.ttf}[Path=../fonts/ttf/]
 \DeclareTextFontCommand{\textsansdisplay}{\sansdisplayfamily}
 \DeclareTextFontCommand{\textserifdisplay}{\serifdisplayfamily}
 
@@ -38,14 +41,8 @@ The quick brown fox jumps over the lazy dog.\\
 \(\symscr{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \textsf{Θε υιχκ βρον οξ υμψ οερ ϑε λαζυ δογ.}\\
 Τηε ϑυιχκ βροων φοξ zυμπσ οzερ τηε λαζψ δογ!\\
-% Only the German Gothic outlines are encoded as mathematical Fraktur.
-\strut\\
-\iffontchar\font"1D517\relax % Fraktur capital T
-  \(\symfrak{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
-\else
-  \GenericWarning{}{Figure 7: Hershey Serif has no Fraktur pangram; leaving the German Gothic row blank}%
-  \strut\\
-\fi
-\strut\\
+{\gothicenglishfamily The quick brown fox jumps over the lazy dog.}\\
+{\gothicgermanfamily The quick brown fox jumps over the lazy dog.}\\
+{\gothicitalianfamily The quick brown fox jumps over the lazy dog.}\\
 Те уичк брон фоь умпс овер те лазы дог.
 \end{document}

@@ -18,7 +18,7 @@ Build an individual plate with `make -C samples figure4` (or `figure5`,
 existing `fonts/*.ini` definitions using FontForge with Python scripting. They
 share the `fonts/ttf/` output directory with `make fonts`.
 Figures 4, 5, and 7 also use `unicode-math`. Figure 7 uses the Complex faces for
-the index-size rows and mathematical Fraktur for the German Gothic row.
+the index-size rows and the dedicated Gothic faces for the three Gothic rows.
 
 The comparison is also available as `make -C samples compare`. For Figure 7,
 the build renders the PDF to [`generated/figure7.png`](generated/figure7.png)
