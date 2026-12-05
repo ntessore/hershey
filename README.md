@@ -178,15 +178,16 @@ glyphs. Both styles include Latin letters, numerals, and punctuation.
 
 ## Why another Hershey font project?
 
-There are many attempts to bring the iconic vector fonts by Dr. A. V. Hershey
-into a modern format.  In my experience, these generally suffer from confusion
-in mapping the various fonts, alphabets, weights, and sizes of Hershey's fonts
-to modern typeface.
+My goal was to carry over the full set of rules and features of Dr. A. V.
+Hershey's original lettering system into modern fonts suitable for typesetting,
+including mathematics. That meant working out how Hershey's alphabets, weights,
+and sizes map onto modern typefaces.
 
-I believe the confusion goes back to the report of Wolcott & Hilsenrath (1976),
-which classifies various character sets broadly as "Simplex", "Complex",
-"Duplex", and "Triplex", further divided into "Roman", "Greek", "Script", etc.
-This classification is shown in the form of individual fonts (their Figure 6):
+I believe much of the confusion around that mapping goes back to the report of
+Wolcott & Hilsenrath (1976), which classifies various character sets broadly as
+"Simplex", "Complex", "Duplex", and "Triplex", further divided into "Roman",
+"Greek", "Script", etc.  This classification is shown in the form of individual
+fonts (their Figure 6):
 
 ![Figure 6 of Wolcott & Hilsenrath (1976)](figures/wh1976-fig6.png)
 
