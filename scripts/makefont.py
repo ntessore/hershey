@@ -566,6 +566,8 @@ def set_math(font, config, unit, baseline, stroke_width):
         script_stroke = stroke_width
     math.UpperLimitGapMin = math.LowerLimitGapMin = round(3 * unit)
     math.FractionRuleThickness = math.RadicalRuleThickness = round(stroke_width)
+    if config.has_option("math", "radical-vertical-gap"):
+        math.RadicalVerticalGap = round(config["math"].getfloat("radical-vertical-gap") * unit)
     if config.has_option("math", "superscript-center-offset"):
         offset = config["math"].getfloat("superscript-center-offset")
         # Convert a center-to-center rise into a baseline-to-baseline rise.
@@ -590,6 +592,9 @@ def set_math(font, config, unit, baseline, stroke_width):
         shift = round(offset * unit)
         math.FractionNumeratorDisplayStyleShiftUp = shift
         math.FractionDenominatorDisplayStyleShiftDown = shift
+    if config.has_option("math", "fraction-display-denominator-gap-min"):
+        gap = config["math"].getfloat("fraction-display-denominator-gap-min")
+        math.FractionDenominatorDisplayStyleGapMin = round(gap * unit)
     if config.has_option("math", "fraction-inline-center-offset"):
         offset = config["math"].getfloat("fraction-inline-center-offset")
         math.FractionNumeratorShiftUp = round((offset + baseline - script_baseline) * unit)

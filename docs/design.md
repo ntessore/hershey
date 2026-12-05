@@ -195,8 +195,10 @@ position on the page (Hershey 1969, pp. 9–16).
   or 6 at index size.
 - **Delimiters and limits.** At each design size, use the smaller parentheses,
   integrals, and radicals for single lines and the larger ones for lines with
-  built-up fractions. At normal size, place sum and integral limits 20 raster
-  units above or below a single line, or 30 for a line with built-up fractions.
+  built-up fractions. The report gives this size-selection rule without a
+  numerical clearance between the radical bar and the expression beneath it.
+  At normal size, place sum and integral limits 20 raster units above or below
+  a single line, or 30 for a line with built-up fractions.
 - **Display placement and page breaks.** Adjust the white space around displays
   as needed to keep each equation within the page. Assemble and align the
   parts of a formula before drawing fraction bars and other rules. Set the
