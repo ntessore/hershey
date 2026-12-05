@@ -24,11 +24,13 @@ when the font contains their component letters.
 
 In [meta], use the same family name for related faces. The Italic style
 sets the font's italic flags, and italic-angle gives its slant in degrees.
+[metrics] may set text-line-pitch in source raster units.
+[kerning] minimum-letter-clearance sets a source-grid clearance for
+principal Latin, Greek, and Cyrillic letter pairs.
 
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
 larger glyph IDs by Unicode character name, in increasing size. The
-display-operator-min-height and fraction-display-center-offset are
-expressed in source raster units.
+The math offsets, kerns, and leading are expressed in source raster units.
 The optional script-percent-scale-down and scriptscript-percent-scale-down
 values are percentages of the normal math size.
 When [math] provides an index-baseline, the ssty alternates use that
@@ -507,6 +509,42 @@ def parse_glyph(name, data):
     return bounds, strokes
 
 
+def set_letter_clearance(font, charmap, glyphs, unit, baseline, stroke_width, clearance):
+    """Add only the pair adjustments that increase ink clearance."""
+
+    letters = tuple(dict.fromkeys(
+        glyph for character, glyph in charmap.items()
+        if character.startswith(("LATIN ", "GREEK ", "CYRILLIC "))
+        and unicodedata.lookup(character).isalpha()
+    ))
+    subtable = "letter-clearance-pairs"
+    scripts = tuple((tag, ("dflt",)) for tag in ("DFLT", "latn", "grek", "cyrl"))
+    scan = fontforge.font()
+    scan.em = font.em
+    scan.is_quadratic = font.is_quadratic
+    for name in letters:
+        _, (left, _), strokes = glyphs[name]
+        outline = scan.createChar(-1, name)
+        # Expand each temporary outline by half the requested gap. Making
+        # their expanded outlines touch also accounts for diagonal clearance.
+        pen = outline.glyphPen()
+        centerlines = (get_points(stroke, unit, left, baseline) for stroke in strokes)
+        stroke_to_pen(centerlines, stroke_width + clearance, pen, quadratic=scan.is_quadratic)
+        del pen
+        outline.width = font[name].width
+
+    for face in (scan, font):
+        face.addLookup("letter-clearance", "gpos_pair", 0, (("kern", scripts),))
+        face.addLookupSubtable("letter-clearance", subtable)
+    scan.autoKern(subtable, 0, letters, letters, minKern=1, touch=True)
+    for name in letters:
+        glyph = font[name]
+        for _, _, other, _, _, kern, *_ in scan[name].getPosSub(subtable):
+            if kern > 0:
+                glyph.addPosSub(subtable, other, kern)
+    scan.close()
+
+
 def set_math(font, config, unit, baseline, stroke_width):
     """Set math metrics in font units and register the available sizes."""
 
@@ -520,14 +558,57 @@ def set_math(font, config, unit, baseline, stroke_width):
     math.ScriptScriptPercentScaleDown = config["math"].getint(
         "scriptscript-percent-scale-down", fallback=math.ScriptScriptPercentScaleDown
     )
+    script_scale = math.ScriptPercentScaleDown / 100
+    script_baseline = baseline * script_scale
+    script_stroke = stroke_width * script_scale
+    if config.has_option("math", "index-baseline"):
+        script_baseline = config["math"].getfloat("index-baseline")
+        script_stroke = stroke_width
     math.UpperLimitGapMin = math.LowerLimitGapMin = round(3 * unit)
     math.FractionRuleThickness = math.RadicalRuleThickness = round(stroke_width)
+    if config.has_option("math", "superscript-center-offset"):
+        offset = config["math"].getfloat("superscript-center-offset")
+        # Convert a center-to-center rise into a baseline-to-baseline rise.
+        shift = (offset + baseline - script_baseline) * unit
+        math.SuperscriptShiftUp = math.SuperscriptShiftUpCramped = round(shift)
+        # Allow the ink to extend by half a stroke below the script baseline.
+        math.SuperscriptBottomMin = round(shift - script_stroke / 2)
+    if config.has_option("math", "subscript-center-offset"):
+        offset = config["math"].getfloat("subscript-center-offset")
+        math.SubscriptShiftDown = round((offset + script_baseline - baseline) * unit)
+    if config.has_option("math", "superscript-italic-kern"):
+        kern = round(config["math"].getfloat("superscript-italic-kern") * unit)
+        for character, name in config["charmap"].items():
+            if character.startswith("MATHEMATICAL ITALIC ") or character == "PLANCK CONSTANT":
+                if "-italic-" in name:
+                    font[name].mathKern.topRight = ((kern, 0),)
     if config.has_option("math", "fraction-display-center-offset"):
         offset = config["math"].getfloat("fraction-display-center-offset")
         # The glyph center and the fraction bar are both on the math axis.
         shift = round(offset * unit)
         math.FractionNumeratorDisplayStyleShiftUp = shift
         math.FractionDenominatorDisplayStyleShiftDown = shift
+    if config.has_option("math", "fraction-inline-center-offset"):
+        offset = config["math"].getfloat("fraction-inline-center-offset")
+        math.FractionNumeratorShiftUp = round((offset + baseline - script_baseline) * unit)
+        math.FractionDenominatorShiftDown = round((offset + script_baseline - baseline) * unit)
+    if config.has_option("math", "limit-center-offset"):
+        offset = config["math"].getfloat("limit-center-offset")
+        # MATH measures limit baselines from the operator ink, so calibrate
+        # the two minimums to the font's normal-size integral.
+        _, bottom, _, top = font[config["charmap"]["INTEGRAL"]].boundingBox()
+        upper = (baseline + offset - script_baseline) * unit
+        lower = (baseline - offset - script_baseline) * unit
+        math.UpperLimitBaselineRiseMin = max(0, ceil(upper - top))
+        math.LowerLimitBaselineDropMin = max(0, ceil(bottom - lower))
+    if config.has_option("math", "leading"):
+        math.MathLeading = round(config["math"].getfloat("leading") * unit)
+    if config["math"].getboolean("register-math-script", fallback=False):
+        # unicode-math checks the layout script list as well as the MATH table.
+        # Register the script with a neutral positioning record on the plus sign.
+        font.addLookup("math-script", "gpos_single", 0, (("kern", (("math", ("dflt",)),)),))
+        font.addLookupSubtable("math-script", "math-script-marker")
+        font[config["charmap"]["PLUS SIGN"]].addPosSub("math-script-marker", 0, 0, 0, 0)
     glyph_variants = {}
     for character, variants in config["math-variants"].items():
         if character not in config["charmap"]:
@@ -704,6 +785,9 @@ def main(args):
         font.os2_typoascent_add = font.os2_typodescent_add = False
         font.hhea_ascent = font.os2_typoascent = ascent
         font.hhea_descent = font.os2_typodescent = descent
+        if "text-line-pitch" in metrics:
+            pitch = round(metrics.getfloat("text-line-pitch") * unit)
+            font.hhea_linegap = font.os2_typolinegap = pitch - (ascent - descent)
 
         # add feature lookup tables
         scripts = (("DFLT", ("dflt",)),)
@@ -771,6 +855,10 @@ def main(args):
             font[base].addPosSub(lookup["name"], replacement)
         for ligature, components in ligatures:
             font[ligature].addPosSub("standard-ligature-rules", components)
+
+        if config.has_option("kerning", "minimum-letter-clearance"):
+            clearance = config["kerning"].getfloat("minimum-letter-clearance")
+            set_letter_clearance(font, charmap, glyphs, unit, baseline, stroke_width, clearance * unit)
 
         if "math" in config:
             set_math(font, config, unit, baseline, stroke_width)

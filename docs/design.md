@@ -63,6 +63,13 @@ Naval Weapons Laboratory Report 2101
 > The digitalizations of simplex alphabets are adaptations of the alphabets on
 > Le Roy lettering sets.
 
+### Script and Gothic Alphabets, pp. 14–15 — Provenance
+
+Hershey adapted the script alphabet from a Varityper Headliner Typemaster, the
+English Gothic from a Le Roy Old English set, the Italian Gothic from an
+American Type Founders face, and the German Gothic from Fraktur. Use the German
+Gothic source when assigning mathematical Fraktur.
+
 ### Discussion, p. 27 — Visual judgment
 
 > The primary criterion for a choice between character designs is based on
@@ -73,6 +80,15 @@ Naval Weapons Laboratory Report 2101
 
 Naval Weapons Laboratory Technical Report TR-2339, AD703220
 
+### Introduction, p. 2 — The design grid and the printing device
+
+Hershey distinguishes the abstract design raster from the printer's actual
+raster. The centerlines were designed for a stroke one abstract raster unit
+wide at half intensity. At the printer, the half-intensity stroke occupied two
+or more actual raster units. Check line weight at the intended output size.
+An opaque outline's width and a cathode-ray printer's half-intensity width
+describe different output processes.
+
 ### Character spacing, pp. 9–12
 
 - **Design sizes.** The principal capitals span 21 raster units between serif
@@ -80,11 +96,31 @@ Naval Weapons Laboratory Technical Report TR-2339, AD703220
   index em as 20 here (p. 10). Wolcott and Hilsenrath give 21 in 1976 (§4.1).
   The capital heights agree. The 1967 report (p. 13) cites 10-point principal
   type and 6-point index type as its printing model.
+- **Word space and leading.** The normal word space is one en, half the em.
+  Hershey's text pitch is 40 raster units at principal size and 24 at index
+  size. His math examples allow 48 units for a normal-size line and 24 for an
+  index-size line without scripts (pp. 10, 12, 15).
+- **Optical side bearings.** Set clearance by the outer contour. A recessed
+  side can have a smaller bearing than a straight side while leaving the same
+  apparent space. Hershey gives H and I the same clearance, then uses
+  successively smaller clearances for X and for Y or V (p. 10).
+- **Spacing proofs.** Calibrate against HH and match OO by eye. Test a symbol
+  in a string such as `HH+HH` and examine difficult words such as NAVAL and
+  TILTING alongside those controls. Pangrams show the repertoire, while the
+  targeted specimens expose spacing problems. Hershey kept at least two
+  raster units between principal-size serifs and allowed index-size serifs
+  to touch. Gothic capitals are intended as initials (p. 11).
 - **Script placement.** The `SB` and `SP` controls select the same index
   drawings and move the line to subscript or superscript level. Place those
   line centers 10 raster units below or above the principal center (pp. 9,
   12). Insert 2 units before the next character on a principal-to-superscript
   or a subscript-to-principal transition to account for italic slant (p. 11).
+
+### Automation, p. 13 — Ligatures
+
+Hershey's routine detects sequences that can form a ligature and lets the
+typesetter turn the substitution off through a variant control. Keep the
+individual letters available when providing a ligature.
 
 ### Mathematics, pp. 15–16
 
@@ -185,16 +221,33 @@ A Contribution to Computer Typesetting Techniques, NBS Special Publication 424
 - **Script glyphs.** Serif uses the same original Complex index glyph in both
   OpenType `ssty` positions. The generator aligns the index outlines on source
   baseline y=6 and pre-scales their coordinates, advances, and strokes by the
-  reciprocal of the first-level script scale. At Serif's current 80% and 60%
-  scales, first-level scripts reproduce the native index drawing and nested
-  scripts render at 75% of it. The nested tier is a TeX layout choice. See
+  reciprocal of the first-level script scale. Serif currently uses 80% for
+  both levels, so both reproduce the native index dimensions. If the scales
+  differ, nested glyphs render at the ratio of the two scales. Only glyphs
+  with an `ssty` mapping get a source index drawing. See
   [Serif's math settings](../fonts/serif.ini) and [the generator](../scripts/makefont.py).
-- **Display fractions.** In Serif, the principal source center y=0 is 9
+- **Script placement.** Serif converts the 10-unit center-line rise into a
+  13-unit baseline rise using the principal and index baselines at y=9 and
+  y=6. The 10-unit center-line drop similarly gives a 7-unit subscript
+  baseline drop. Serif allows half a stroke of ink below the superscript
+  baseline and adds a two-unit upper-right math kern on italic Latin bases.
+  The engine can increase either shift for clearance. Return spacing after
+  a subscript still depends on the typesetter. Upright Sans uses the same
+  center offsets, with its script baseline and stroke scaled from the
+  principal glyphs instead of taken from the Complex index drawings.
+- **Display fractions.** In Sans and Serif, the principal source center y=0 is 9
   raster units above the baseline, at the math axis. The bar is also on that
   axis. For principal-size operands the two baseline shifts thus follow
   Hershey's 24-unit center offsets. At 1,024 font units per 32-unit em, each
   shift is 768 font units. OpenType's separate ink-gap fields set minimum
   clearance and can move tall operands farther from the bar.
+- **Case fractions and limits.** The 12-unit case-fraction center offsets
+  give a 15-unit numerator rise and a 9-unit denominator drop. OpenType
+  applies those settings to non-display fractions generally. Sans computes
+  the equivalent shifts using its scaled principal glyphs. Both faces
+  converts the 20-unit limit offsets to minimum clearances relative to
+  the ink edges of the single-line integral. Those minimums apply to all
+  operators. The compositor controls when to use the 30-unit layout.
 - **Rule thickness.** A static OpenType MATH table supplies one
   `FractionRuleThickness` for all fraction styles. Serif sets it from the
   principal drawing stroke width. TeX scales the rule with the math style,
