@@ -575,6 +575,9 @@ def set_math(font, config, unit, baseline, stroke_width):
         math.SuperscriptShiftUp = math.SuperscriptShiftUpCramped = round(shift)
         # Allow the ink to extend by half a stroke below the script baseline.
         math.SuperscriptBottomMin = round(shift - script_stroke / 2)
+    if config.has_option("math", "superscript-baseline-drop-max"):
+        drop = config["math"].getfloat("superscript-baseline-drop-max")
+        math.SuperscriptBaselineDropMax = round(drop * unit)
     if config.has_option("math", "subscript-center-offset"):
         offset = config["math"].getfloat("subscript-center-offset")
         math.SubscriptShiftDown = round((offset + script_baseline - baseline) * unit)
@@ -599,6 +602,12 @@ def set_math(font, config, unit, baseline, stroke_width):
         offset = config["math"].getfloat("fraction-inline-center-offset")
         math.FractionNumeratorShiftUp = round((offset + baseline - script_baseline) * unit)
         math.FractionDenominatorShiftDown = round((offset + script_baseline - baseline) * unit)
+    if config.has_option("math", "fraction-numerator-gap-min"):
+        gap = config["math"].getfloat("fraction-numerator-gap-min")
+        math.FractionNumeratorGapMin = round(gap * unit)
+    if config.has_option("math", "fraction-denominator-gap-min"):
+        gap = config["math"].getfloat("fraction-denominator-gap-min")
+        math.FractionDenominatorGapMin = round(gap * unit)
     if config.has_option("math", "limit-center-offset"):
         offset = config["math"].getfloat("limit-center-offset")
         # MATH measures limit baselines from the operator ink, so calibrate
