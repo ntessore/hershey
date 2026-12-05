@@ -576,6 +576,8 @@ def set_math(font, config, unit, baseline, stroke_width):
     if config.has_option("math", "subscript-center-offset"):
         offset = config["math"].getfloat("subscript-center-offset")
         math.SubscriptShiftDown = round((offset + script_baseline - baseline) * unit)
+    if config.has_option("math", "space-after-script"):
+        math.SpaceAfterScript = round(config["math"].getfloat("space-after-script") * unit)
     if config.has_option("math", "superscript-italic-kern"):
         kern = round(config["math"].getfloat("superscript-italic-kern") * unit)
         for character, name in config["charmap"].items():
