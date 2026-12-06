@@ -99,9 +99,8 @@ or more actual raster units.
 - **Spacing proofs.** Calibrate against HH and match OO by eye. Test a symbol
   in a string such as `HH+HH` and examine difficult words such as NAVAL and
   TILTING alongside those controls. Pangrams show the repertoire, while the
-  targeted specimens expose spacing problems. Hershey kept at least two
-  raster units between principal-size serifs and allowed index-size serifs
-  to touch. Gothic capitals are intended as initials (p. 11).
+  targeted specimens expose spacing problems. Gothic capitals are intended
+  as initials (p. 11).
 
 The following 1976 references are to *A Contribution to Computer Typesetting
 Techniques*.
@@ -135,6 +134,13 @@ positioning that a font can supply.
   drawings and their proportions on the common raster. Use the character-block
   boundaries to establish advances and optical bearings. The normal space is
   one en of the relevant size (1967, pp. 11–14; 1969, pp. 9–11; 1976, §4.1).
+- **Serif separation.** Hershey gives a minimum of **2 raster units** between
+  principal-size serifs and allows index-size serifs to touch (1969, p. 11).
+  The report does not specify the measurement endpoints. The original Roman
+  `VV` illustrates the centerline reading. Each principal-size `V` advances
+  20 units and spans 18 units between its outer serif endpoints, leaving
+  2 units between the facing stroke paths. The index-size `V` advances and
+  spans 14 units, so the facing paths meet.
 - **Math repertoire and variants.** Supply the same index drawings for
   superscripts and subscripts. Supply the small and large forms of
   parentheses, integrals, and radicals at both the principal and index
@@ -191,8 +197,13 @@ position on the page (Hershey 1969, pp. 9–16).
   separately after positioning the expression. The report specifies no
   separate fraction-bar weight for scripts.
 - **Operator spacing.** Set half an en between conjunctive or predicative
-  signs and their neighbors, equivalent to 8 raster units at principal size
-  or 6 at index size.
+  signs and their neighbors. Hershey gives 8 raster units per side at
+  principal size and 6 at index size (p. 15). In TeX, an em of the current
+  math style is 18 mu. At principal size, a fixed `\medmuskip=4.5mu`
+  gives binary operators half an en per side, or 8 of the 32 raster
+  units in the em. TeX usually suppresses automatic binary-operator
+  spacing in scripts, so the 6-unit index rule requires separate
+  typesetting.
 - **Delimiters and limits.** At each design size, use the smaller parentheses,
   integrals, and radicals for single lines and the larger ones for lines with
   built-up fractions. The report gives this size-selection rule without a

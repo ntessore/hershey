@@ -233,6 +233,13 @@ While easily "fixable" in any number of ways, I do not consider this a bug, but
 instead a characteristic trait of this font, betraying its vector plotter
 nature.
 
+The same principle applies to typesetting. Heavier strokes thicken the ink
+around the same paths while preserving the placement of glyphs and rules.
+In this fraction, the numerator and denominator centers stay 24 raster
+units above and below the bar across all three weights.
+
+![Hershey Serif fraction with shared centerlines in Regular, Medium, and Black](figures/hershey-fraction-centerlines.png)
+
 ## Typesetting and mathematics
 
 The Hershey fonts are designed for typesetting with LaTeX, using the

@@ -25,12 +25,13 @@ when the font contains their component letters.
 In [meta], use the same family name for related faces. The Italic style
 sets the font's italic flags, and italic-angle gives its slant in degrees.
 [metrics] may set text-line-pitch in source raster units.
-[kerning] minimum-letter-clearance sets a source-grid clearance for
-principal Latin, Greek, and Cyrillic letter pairs.
+[kerning] minimum-letter-clearance sets a centerline clearance for principal
+Latin, Greek, and Cyrillic letter pairs, independent of pen width.
 
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
 larger glyph IDs by Unicode character name, in increasing size. The
-The math offsets, kerns, and leading are expressed in source raster units.
+The math distances are expressed in source raster units. Configured gaps
+are centerline clearances and are converted to ink clearances for OpenType.
 The optional script-percent-scale-down and scriptscript-percent-scale-down
 values are percentages of the normal math size.
 When [math] provides an index-baseline, the ssty alternates use that
@@ -509,8 +510,53 @@ def parse_glyph(name, data):
     return bounds, strokes
 
 
-def set_letter_clearance(font, charmap, glyphs, unit, baseline, stroke_width, clearance):
-    """Add only the pair adjustments that increase ink clearance."""
+def clearance_edge(start, end, radius):
+    """Return the right edge of a segment's radius-expanded slice at y=0."""
+
+    if start.imag > end.imag:
+        start, end = end, start
+    low, high = max(-radius, start.imag), min(radius, end.imag)
+    if low > high:
+        return float("-inf")
+    if start.imag == end.imag:
+        return max(start.real, end.real) + sqrt(max(0, radius**2 - low**2))
+
+    slope = (end.real - start.real) / (end.imag - start.imag)
+    # Maximize x(y) plus the disk's horizontal reach at that height.
+    y = min(high, max(low, radius * slope / sqrt(1 + slope**2)))
+    return start.real + slope * (y - start.imag) + sqrt(max(0, radius**2 - y**2))
+
+
+def path_pair_kern(left, right, advance, clearance):
+    """Find the smallest whole-unit advance increase that separates two paths."""
+
+    forbidden = []
+    for a, b, lbox in left:
+        for c, d, rbox in right:
+            if (lbox[2] + clearance <= rbox[0] + advance
+                    or lbox[3] + clearance <= rbox[1]
+                    or rbox[3] + clearance <= lbox[1]):
+                continue
+            # Differences of points on the two segments fill a parallelogram.
+            # Expanding it by the clearance disk gives the forbidden offsets.
+            vertices = (a - c - advance, a - d - advance,
+                        b - d - advance, b - c - advance)
+            edges = tuple(pairwise((*vertices, vertices[0])))
+            end = max(clearance_edge(p, q, clearance) for p, q in edges)
+            if end > STROKE_EPSILON:
+                start = -max(clearance_edge(-p, -q, clearance) for p, q in edges)
+                forbidden.append((start, end))
+
+    kern = 0
+    for start, end in sorted(forbidden):
+        if start >= kern - STROKE_EPSILON:
+            break
+        kern = max(kern, ceil(end - STROKE_EPSILON))
+    return kern
+
+
+def set_letter_clearance(font, charmap, glyphs, unit, baseline, clearance):
+    """Add spacing where source paths approach within the configured clearance."""
 
     letters = tuple(dict.fromkeys(
         glyph for character, glyph in charmap.items()
@@ -519,30 +565,27 @@ def set_letter_clearance(font, charmap, glyphs, unit, baseline, stroke_width, cl
     ))
     subtable = "letter-clearance-pairs"
     scripts = tuple((tag, ("dflt",)) for tag in ("DFLT", "latn", "grek", "cyrl"))
-    scan = fontforge.font()
-    scan.em = font.em
-    scan.is_quadratic = font.is_quadratic
+    paths = {}
     for name in letters:
         _, (left, _), strokes = glyphs[name]
-        outline = scan.createChar(-1, name)
-        # Expand each temporary outline by half the requested gap. Making
-        # their expanded outlines touch also accounts for diagonal clearance.
-        pen = outline.glyphPen()
-        centerlines = (get_points(stroke, unit, left, baseline) for stroke in strokes)
-        stroke_to_pen(centerlines, stroke_width + clearance, pen, quadratic=scan.is_quadratic)
-        del pen
-        outline.width = font[name].width
+        segments = [
+            (a, b, bounds(a, b))
+            for stroke in strokes
+            for a, b in pairwise(complex(*point) for point in get_points(stroke, unit, left, baseline))
+        ]
+        if segments:
+            paths[name] = (segments, min(box[0] for _, _, box in segments),
+                           max(box[2] for _, _, box in segments))
 
-    for face in (scan, font):
-        face.addLookup("letter-clearance", "gpos_pair", 0, (("kern", scripts),))
-        face.addLookupSubtable("letter-clearance", subtable)
-    scan.autoKern(subtable, 0, letters, letters, minKern=1, touch=True)
-    for name in letters:
-        glyph = font[name]
-        for _, _, other, _, _, kern, *_ in scan[name].getPosSub(subtable):
-            if kern > 0:
-                glyph.addPosSub(subtable, other, kern)
-    scan.close()
+    font.addLookup("letter-clearance", "gpos_pair", 0, (("kern", scripts),))
+    font.addLookupSubtable("letter-clearance", subtable)
+    for name, (left, _, right_edge) in paths.items():
+        advance = font[name].width
+        for other, (right, left_edge, _) in paths.items():
+            if right_edge + clearance > left_edge + advance:
+                kern = path_pair_kern(left, right, advance, clearance)
+                if kern:
+                    font[name].addPosSub(subtable, other, kern)
 
 
 def set_math(font, config, unit, baseline, stroke_width):
@@ -551,7 +594,7 @@ def set_math(font, config, unit, baseline, stroke_width):
     math = font.math
     math.AxisHeight = round(baseline * unit)
     display_height = config["math"].getfloat("display-operator-min-height")
-    math.DisplayOperatorMinHeight = round(display_height * unit)
+    math.DisplayOperatorMinHeight = round(display_height * unit + stroke_width)
     math.ScriptPercentScaleDown = config["math"].getint(
         "script-percent-scale-down", fallback=math.ScriptPercentScaleDown
     )
@@ -564,10 +607,21 @@ def set_math(font, config, unit, baseline, stroke_width):
     if config.has_option("math", "index-baseline"):
         script_baseline = config["math"].getfloat("index-baseline")
         script_stroke = stroke_width
-    math.UpperLimitGapMin = math.LowerLimitGapMin = round(3 * unit)
+    # A gap from two centerlines loses one pen radius at each facing edge.
+    index_edge_growth = (stroke_width + script_stroke) / 2
+    math.UpperLimitGapMin = math.LowerLimitGapMin = round(max(0, 3 * unit - index_edge_growth))
     math.FractionRuleThickness = math.RadicalRuleThickness = round(stroke_width)
-    if config.has_option("math", "radical-vertical-gap"):
-        math.RadicalVerticalGap = round(config["math"].getfloat("radical-vertical-gap") * unit)
+    for option, field, edge_growth in (
+        ("radical-vertical-gap", "RadicalVerticalGap", stroke_width),
+        ("radical-vertical-gap", "RadicalDisplayStyleVerticalGap", stroke_width),
+        ("fraction-display-numerator-gap-min", "FractionNumeratorDisplayStyleGapMin", stroke_width),
+        ("fraction-display-denominator-gap-min", "FractionDenominatorDisplayStyleGapMin", stroke_width),
+        ("fraction-numerator-gap-min", "FractionNumeratorGapMin", index_edge_growth),
+        ("fraction-denominator-gap-min", "FractionDenominatorGapMin", index_edge_growth),
+    ):
+        if config.has_option("math", option):
+            gap = config["math"].getfloat(option) * unit
+            setattr(math, field, round(max(0, gap - edge_growth)))
     if config.has_option("math", "superscript-center-offset"):
         offset = config["math"].getfloat("superscript-center-offset")
         # Convert a center-to-center rise into a baseline-to-baseline rise.
@@ -577,7 +631,8 @@ def set_math(font, config, unit, baseline, stroke_width):
         math.SuperscriptBottomMin = round(shift - script_stroke / 2)
     if config.has_option("math", "superscript-baseline-drop-max"):
         drop = config["math"].getfloat("superscript-baseline-drop-max")
-        math.SuperscriptBaselineDropMax = round(drop * unit)
+        # OpenType measures the drop from the ink at the top of the base.
+        math.SuperscriptBaselineDropMax = round(drop * unit + stroke_width / 2)
     if config.has_option("math", "subscript-center-offset"):
         offset = config["math"].getfloat("subscript-center-offset")
         math.SubscriptShiftDown = round((offset + script_baseline - baseline) * unit)
@@ -595,19 +650,10 @@ def set_math(font, config, unit, baseline, stroke_width):
         shift = round(offset * unit)
         math.FractionNumeratorDisplayStyleShiftUp = shift
         math.FractionDenominatorDisplayStyleShiftDown = shift
-    if config.has_option("math", "fraction-display-denominator-gap-min"):
-        gap = config["math"].getfloat("fraction-display-denominator-gap-min")
-        math.FractionDenominatorDisplayStyleGapMin = round(gap * unit)
     if config.has_option("math", "fraction-inline-center-offset"):
         offset = config["math"].getfloat("fraction-inline-center-offset")
         math.FractionNumeratorShiftUp = round((offset + baseline - script_baseline) * unit)
         math.FractionDenominatorShiftDown = round((offset + script_baseline - baseline) * unit)
-    if config.has_option("math", "fraction-numerator-gap-min"):
-        gap = config["math"].getfloat("fraction-numerator-gap-min")
-        math.FractionNumeratorGapMin = round(gap * unit)
-    if config.has_option("math", "fraction-denominator-gap-min"):
-        gap = config["math"].getfloat("fraction-denominator-gap-min")
-        math.FractionDenominatorGapMin = round(gap * unit)
     if config.has_option("math", "limit-center-offset"):
         offset = config["math"].getfloat("limit-center-offset")
         # MATH measures limit baselines from the operator ink, so calibrate
@@ -874,7 +920,7 @@ def main(args):
 
         if config.has_option("kerning", "minimum-letter-clearance"):
             clearance = config["kerning"].getfloat("minimum-letter-clearance")
-            set_letter_clearance(font, charmap, glyphs, unit, baseline, stroke_width, clearance * unit)
+            set_letter_clearance(font, charmap, glyphs, unit, baseline, clearance * unit)
 
         if "math" in config:
             set_math(font, config, unit, baseline, stroke_width)
