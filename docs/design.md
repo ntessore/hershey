@@ -150,6 +150,10 @@ positioning that a font can supply.
   index numerals are raised or lowered by 12 raster units. Built-up fraction
   operands are centered 24 raster units above and below the bar. These
   dimensions describe the original layout geometry (1969, pp. 12, 15–16).
+- **Subscript exit spacing.** OpenType MathKern positions a script relative
+  to its base. It cannot add space between a subscript and the next
+  principal-level character. The MATH table's `SpaceAfterScript` applies
+  after both subscripts and superscripts.
 - **Ligatures.** Supply both ligatures and their component letters so the
   typesetter can override automatic substitution (1969, p. 13).
 
@@ -173,17 +177,28 @@ positioning that a font can supply.
 These rules depend on the role of the material, its neighbors, or its
 position on the page (Hershey 1969, pp. 9–16).
 
+- **Flush-left alignment.** Place the left edge of the first character
+  block on the margin. That edge is the glyph's recorded left boundary.
+  The first visible stroke can fall at a different distance from the
+  margin depending on the character's side bearing (pp. 9–10).
 - **Word space and leading.** The normal word space is one en, half the em.
-  Hershey's text pitch is 40 raster units at principal size and 24 at index
-  size. His math examples allow 48 units for a normal-size line and 24 for an
-  index-size line without scripts (pp. 10, 12, 15).
+  The nominal baseline pitch is 40 raster units at principal size and 24 at
+  index size. The `IS` control lets the typesetter increase or decrease
+  interline spacing. Hershey gives no numerical limits for the adjustment.
+  His math examples allow 48 units for a normal-size line and 24 for an
+  index-size line without scripts (pp. 9–10, 12, 15).
 - **Ligature selection.** The typesetter can override automatic ligature
   substitution through a variant control (p. 13).
 - **Script placement.** The `SB` and `SP` controls select the same index
   drawings and move the line to subscript or superscript level. Place those
   line centers 10 raster units below or above the principal center (pp. 9,
-  12). Insert 2 units before the next character on a principal-to-superscript
-  or a subscript-to-principal transition to account for italic slant (p. 11).
+  12). Insert 2 raster units before the next character when moving from the
+  principal level to a superscript or from a subscript back to the principal
+  level. Hershey mentions italic slant as part of the rationale and states
+  the rule for every such transition, which includes upright math (p. 11).
+  The typesetting engine must insert the 2 units when returning from a
+  subscript to the principal level because the font has no rule for that
+  transition.
 - **Script contents.** A subscript or superscript can itself be a complete
   line. The report specifies one index repertoire for both subscript and
   superscript positions. It gives no separate size for nested

@@ -29,9 +29,11 @@ sets the font's italic flags, and italic-angle gives its slant in degrees.
 Latin, Greek, and Cyrillic letter pairs, independent of pen width.
 
 [math] enables an OpenType MATH table. [math-variants] lists comma-separated
-larger glyph IDs by Unicode character name, in increasing size. The
-The math distances are expressed in source raster units. Configured gaps
+larger glyph IDs by Unicode character name, in increasing size.
+Math distances are expressed in source raster units. Configured gaps
 are centerline clearances and are converted to ink clearances for OpenType.
+The optional bold-weight-increment adds to the pen width for mathematical
+bold and bold italic glyphs drawn from their encoded unbolded counterparts.
 The optional script-percent-scale-down and scriptscript-percent-scale-down
 values are percentages of the normal math size.
 When [math] provides an index-baseline, the ssty alternates use that
@@ -629,6 +631,10 @@ def set_math(font, config, unit, baseline, stroke_width):
         math.SuperscriptShiftUp = math.SuperscriptShiftUpCramped = round(shift)
         # Allow the ink to extend by half a stroke below the script baseline.
         math.SuperscriptBottomMin = round(shift - script_stroke / 2)
+    if config.has_option("math", "superscript-bottom-min"):
+        # MATH measures the bottom of the script ink above the base baseline.
+        bottom = config["math"].getfloat("superscript-bottom-min")
+        math.SuperscriptBottomMin = round(bottom * unit)
     if config.has_option("math", "superscript-baseline-drop-max"):
         drop = config["math"].getfloat("superscript-baseline-drop-max")
         # OpenType measures the drop from the ink at the top of the base.
@@ -638,12 +644,17 @@ def set_math(font, config, unit, baseline, stroke_width):
         math.SubscriptShiftDown = round((offset + script_baseline - baseline) * unit)
     if config.has_option("math", "space-after-script"):
         math.SpaceAfterScript = round(config["math"].getfloat("space-after-script") * unit)
-    if config.has_option("math", "superscript-italic-kern"):
-        kern = round(config["math"].getfloat("superscript-italic-kern") * unit)
+    if config.has_option("math", "space-before-superscript"):
+        kern = round(config["math"].getfloat("space-before-superscript") * unit)
         for character, name in config["charmap"].items():
-            if character.startswith("MATHEMATICAL ITALIC ") or character == "PLANCK CONSTANT":
-                if "-italic-" in name:
-                    font[name].mathKern.topRight = ((kern, 0),)
+            italic = (
+                character.startswith("MATHEMATICAL ITALIC ") or character == "PLANCK CONSTANT"
+            ) and "-italic-" in name
+            upright = (
+                character.startswith(("LATIN ", "GREEK ")) and " LETTER " in character
+            ) and "-italic-" not in name
+            if upright or italic:
+                font[name].mathKern.topRight = ((kern, 0),)
     if config.has_option("math", "fraction-display-center-offset"):
         offset = config["math"].getfloat("fraction-display-center-offset")
         # The glyph center and the fraction bar are both on the math axis.
@@ -791,6 +802,49 @@ def main(args):
             for alternate in alternates
         }
 
+    bold_increment = config.getfloat("math", "bold-weight-increment", fallback=0)
+    if not (0 <= bold_increment < float("inf")):
+        raise ValueError("[math] bold-weight-increment must be finite and nonnegative")
+    bold_bases = {}
+    if bold_increment:
+        for codepoint in range(0x1D400, 0x1D800):
+            if codepoint in encoded_glyphs:
+                continue
+            character = chr(codepoint)
+            name = unicodedata.name(character, "")
+            if name.startswith("MATHEMATICAL BOLD ITALIC "):
+                base_name = name.replace("BOLD ", "", 1)
+                if base_name == "MATHEMATICAL ITALIC SMALL H":
+                    base_name = "PLANCK CONSTANT"
+                base = charmap.get(base_name)
+            elif name.startswith("MATHEMATICAL BOLD ") and (
+                name.startswith(("MATHEMATICAL BOLD CAPITAL ", "MATHEMATICAL BOLD SMALL ",
+                                 "MATHEMATICAL BOLD DIGIT "))
+                or name.endswith((" SYMBOL", " NABLA", " PARTIAL DIFFERENTIAL"))
+            ):
+                # The direct Unicode decomposition preserves Greek variants.
+                _, base_hex = unicodedata.decomposition(character).split()
+                base = encoded_glyphs.get(int(base_hex, 16))
+            else:
+                continue
+            if base is None:
+                continue
+            bold = f"u{codepoint:X}"
+            _, bounds, strokes = glyphs[base]
+            glyphs[bold] = ([codepoint], bounds, strokes)
+            bold_bases[bold] = base
+            if ("ssty", base) in substitutions:
+                alternates = []
+                for source in substitutions["ssty", base]:
+                    alternate = f"{source}.math-bold"
+                    _, bounds, strokes = glyphs[source]
+                    glyphs[alternate] = ([], bounds, strokes)
+                    bold_bases[alternate] = source
+                    if source in index_glyphs:
+                        index_glyphs.add(alternate)
+                    alternates.append(alternate)
+                substitutions["ssty", bold] = tuple(alternates)
+
     print("---")
     print(family)
     print("glyphs", len(glyphs))
@@ -886,6 +940,7 @@ def main(args):
             if glyphname in index_glyphs:
                 glyph_baseline, glyph_scale = index_baseline, index_scale
             glyph_unit = unit * glyph_scale
+            glyph_stroke = stroke_width + (bold_increment * unit if glyphname in bold_bases else 0)
             pen = glyph.glyphPen()
             centerlines = (
                 get_points(stroke, glyph_unit, left, glyph_baseline)
@@ -893,7 +948,7 @@ def main(args):
             )
             try:
                 stroke_to_pen(
-                    centerlines, stroke_width * glyph_scale, pen,
+                    centerlines, glyph_stroke * glyph_scale, pen,
                     quadratic=quadratic,
                 )
             except ValueError as exc:
@@ -924,6 +979,10 @@ def main(args):
 
         if "math" in config:
             set_math(font, config, unit, baseline, stroke_width)
+            for bold, base in bold_bases.items():
+                kern = font[base].mathKern.topRight
+                if kern:
+                    font[bold].mathKern.topRight = kern
 
         # print some diagnostics
         print("nominal cap height", capheight * unit)
