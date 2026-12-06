@@ -252,9 +252,9 @@ principal-size Complex glyphs.
 
 ## Samples
 
-Figures from Wolcott & Hilsenrath (1976), reproduced using the Hershey fonts.
-In the diff, original ink is red, reproduced ink is blue, and overlapping ink
-is dark.
+Figures from Wolcott & Hilsenrath (1976), reproduced using the Hershey fonts
+and LaTeX. In the diff, original ink is red, reproduced ink is blue, and
+overlapping ink is dark.
 
 | Original | Reproduction | Diff |
 | --- | --- | --- |
