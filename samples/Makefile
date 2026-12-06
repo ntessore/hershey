@@ -46,7 +46,10 @@ $(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regul
 
 $(REPROS): $(OUT)/%.png: build/%.pdf original/%.png Makefile | $(OUT)
 	width=$$("$(PYTHON)" -c 'import sys; from PIL import Image; print(Image.open(sys.argv[1]).width)' "$(word 2,$^)") && \
-	  "$(PDFTOPPM)" -scale-to-x "$$width" -scale-to-y -1 -f 1 -l 1 -singlefile -gray -png "$<" "$(@:.png=)"
+	  tmp=$$(mktemp -d) && \
+	  trap 'rm -f "$$tmp/page.png"; rmdir "$$tmp"' EXIT && \
+	  "$(PDFTOPPM)" -scale-to-x "$$((4 * width))" -scale-to-y -1 -f 1 -l 1 -singlefile -gray -png "$<" "$$tmp/page" && \
+	  "$(PYTHON)" -c 'import sys; from PIL import Image; image = Image.open(sys.argv[1]); dpi = tuple(value / 4 for value in image.info["dpi"]); image.reduce(4).save(sys.argv[2], dpi=dpi)' "$$tmp/page.png" "$@"
 
 $(DIFFS): $(OUT)/%.diff.png: original/%.png $(OUT)/%.png diff.py Makefile
 	"$(PYTHON)" diff.py "$<" "$(word 2,$^)" "$@"
