@@ -265,8 +265,13 @@ overlapping ink is dark.
 ## Building the fonts
 
 Run `make fonts` with FontForge installed to generate all 46 TrueType files
-in `fonts/ttf/`. To build a single family and style, use its target from the
-table above, for example `make serif-display-italic`.
+in `fonts/ttf/`, or run `make fonts FONT_FORMAT=otf` to generate the OpenType
+files in `fonts/otf/`. To build a single family and style, use its target from
+the table above, for example `make serif-display-italic`.
+
+Published GitHub releases include separate `.ttf.zip` and `.otf.zip` downloads
+for each font family. Each ZIP contains every weight and style in that format
+built from the release tag.
 
 After building the fonts, run `make fontimages` with `fontimage` installed to
 generate previews in `figures/fonts/`.

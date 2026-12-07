@@ -1,0 +1,43 @@
+name: Release fonts
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release-fonts:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install FontForge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontforge python3-fontforge make zip
+
+      - name: Build fonts
+        run: |
+          make fonts
+          make fonts FONT_FORMAT=otf
+
+      - name: Package fonts by family and format
+        run: |
+          mkdir -p release-assets
+          for family in HersheySans HersheySansDisplay HersheySerif HersheySerifDisplay \
+            HersheyGothicGerman HersheyGothicEnglish HersheyGothicItalian; do
+            for format in ttf otf; do
+              zip -jMM "release-assets/$family.$format.zip" LICENSE \
+                fonts/"$format"/"$family"-*.$format
+            done
+          done
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --clobber -- "$RELEASE_TAG" release-assets/*.zip

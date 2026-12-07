@@ -1,5 +1,6 @@
 FONTFORGE = fontforge
 FONTIMAGE = fontimage
+FONT_FORMAT ?= ttf
 
 FONTIMAGE_FLAGS ?= --pixelsize 150
 
@@ -60,6 +61,7 @@ help:
 	@echo 'Run `make TARGET` with a specific target:'
 	@echo '  help          show this help'
 	@echo '  fonts         generate all TrueType fonts in fonts/ttf/'
+	@echo '                set FONT_FORMAT=otf for OpenType fonts in fonts/otf/'
 	@echo '  fontimages    generate font images in figures/fonts/'
 	@echo '  Individual font targets: $(FONT_FAMILIES)'
 
@@ -71,6 +73,6 @@ figures/fonts/%.png: fonts/ttf/%.ttf
 	$(FONTIMAGE) $(FONTIMAGE_FLAGS) -o $@ $<
 
 $(FONT_FAMILIES): %: fonts/%.ini scripts/makefont.py LICENSE $(wildcard glyphs/*.ini)
-	mkdir -p fonts/ttf
-	$(FONTFORGE) -script scripts/makefont.py -P fonts/ttf $<
+	mkdir -p fonts/$(FONT_FORMAT)
+	$(FONTFORGE) -script scripts/makefont.py -f $(FONT_FORMAT) -P fonts/$(FONT_FORMAT) $<
 
