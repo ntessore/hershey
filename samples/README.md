@@ -20,15 +20,21 @@ share the `fonts/ttf/` output directory with `make fonts`.
 Figures 4, 5, and 7 also use `unicode-math`. Figure 7 uses the Complex faces for
 the index-size rows and the dedicated Gothic faces for the three Gothic rows.
 
-Figure 4 loads [`hershey.sty`](hershey.sty) for principal- and index-size
-operator spacing. It defines its own `hequation` environment with explicit
-above- and below-display skips. The package also provides `\hfrac` for built-up
-fractions, `\hcasefrac` for case fractions, `\habbr` for roman abbreviations,
-and `\hsubscript{base}{index}` for a subscript followed by a return to the
-principal line. Use `\hparens*{formula}` and
-`\hlimits*{operator}{upper}{lower}` for lines containing built-up fractions,
-or the unstarred forms for single lines. `\hersheytextlayout` selects the
-nominal prose word space and baseline pitch.
+Figure 4 loads [`hershey.sty`](hershey.sty) to select Hershey Serif for text
+and math and to set the nominal operator spacing, word space, and baseline
+pitch. The package works with LuaLaTeX and XeLaTeX and loads `unicode-math`
+internally with TeX math styling (`math-style=TeX`). In math, `\mathbf`
+uses the Hershey math font's bold symbols (`mathbf=sym`).
+
+```latex
+\usepackage[path=../fonts/ttf,weight=Medium,bold-weight=Bold]{hershey}
+```
+
+Omit `path` to use installed Hershey Serif fonts. An explicit path is
+relative to the compilation working directory unless it is absolute, and the
+trailing slash is optional. The default weights are `Regular` and `Bold`.
+Use the case-sensitive weight suffixes of the Hershey Serif fonts. The two
+weights apply to both text and the normal and bold math versions.
 
 The comparison is also available as `make -C samples compare`. For Figure 7,
 the build renders the PDF to [`generated/figure7.png`](generated/figure7.png)

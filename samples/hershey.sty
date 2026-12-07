@@ -1,5 +1,52 @@
-\NeedsTeXFormat{LaTeX2e}
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
 \ProvidesPackage{hershey}[Hershey typesetting rules for LaTeX]
+
+\ExplSyntaxOn
+\bool_lazy_or:nnF { \sys_if_engine_luatex_p: } { \sys_if_engine_xetex_p: }
+  {
+    \PackageError{hershey}{XeLaTeX~or~LuaLaTeX~required}
+      {Hershey~uses~unicode-math~to~load~its~OpenType~math~fonts.}
+    \ExplSyntaxOff
+    \endinput
+  }
+
+\DeclareKeys{
+  path .tl_set:N = \l__hershey_path_tl,
+  weight .tl_set:N = \l__hershey_weight_tl,
+  bold-weight .tl_set:N = \l__hershey_bold_weight_tl,
+}
+\SetKeys{weight=Regular,bold-weight=Bold}
+\ProcessKeyOptions
+
+% Use PostScript names for installed fonts and filenames for an explicit path.
+\tl_new:N \l__hershey_extension_tl
+\tl_new:N \l__hershey_path_option_tl
+\tl_if_blank:VF \l__hershey_path_tl
+  {
+    \regex_replace_once:nnN { ([^/]) \Z } { \1 / } \l__hershey_path_tl
+    \tl_set:Nn \l__hershey_extension_tl { .ttf }
+    \tl_set:Nx \l__hershey_path_option_tl
+      { Path={\exp_not:V \l__hershey_path_tl}, }
+  }
+\ExplSyntaxOff
+
+\RequirePackage{unicode-math}
+\unimathsetup{math-style=TeX,mathbf=sym}
+
+\ExplSyntaxOn
+\use:e {
+  \exp_not:N \setmainfont
+    { HersheySerif-\l__hershey_weight_tl\l__hershey_extension_tl }
+    [ \exp_not:V \l__hershey_path_option_tl
+      BoldFont=HersheySerif-\l__hershey_bold_weight_tl\l__hershey_extension_tl ]
+  \exp_not:N \setmathfont
+    { HersheySerif-\l__hershey_weight_tl\l__hershey_extension_tl }
+    [ \exp_not:V \l__hershey_path_option_tl Ligatures=NoCommon ]
+  \exp_not:N \setmathfont
+    { HersheySerif-\l__hershey_bold_weight_tl\l__hershey_extension_tl }
+    [ \exp_not:V \l__hershey_path_option_tl Ligatures=NoCommon, version=bold ]
+}
+\ExplSyntaxOff
 
 % An em (equivalent to 18mu) of principal type is 32 units in Hershey's fonts.
 
