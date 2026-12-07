@@ -20,6 +20,16 @@ share the `fonts/ttf/` output directory with `make fonts`.
 Figures 4, 5, and 7 also use `unicode-math`. Figure 7 uses the Complex faces for
 the index-size rows and the dedicated Gothic faces for the three Gothic rows.
 
+Figure 4 loads [`hershey.sty`](hershey.sty) for principal- and index-size
+operator spacing. It defines its own `hequation` environment with explicit
+above- and below-display skips. The package also provides `\hfrac` for built-up
+fractions, `\hcasefrac` for case fractions, `\habbr` for roman abbreviations,
+and `\hsubscript{base}{index}` for a subscript followed by a return to the
+principal line. Use `\hparens*{formula}` and
+`\hlimits*{operator}{upper}{lower}` for lines containing built-up fractions,
+or the unstarred forms for single lines. `\hersheytextlayout` selects the
+nominal prose word space and baseline pitch.
+
 The comparison is also available as `make -C samples compare`. For Figure 7,
 the build renders the PDF to [`generated/figure7.png`](generated/figure7.png)
 and compares it with `original/figure7.png` to produce

@@ -1,0 +1,15 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hershey}[Hershey typesetting rules for LaTeX]
+
+% An em (equivalent to 18mu) of principal type is 32 units in Hershey's fonts.
+
+\AtBeginDocument{
+% Binary operators and relations have 4 units of space.
+\setlength{\medmuskip}{4.5mu}
+\setlength{\thickmuskip}{4.5mu}
+
+% The nominal baseline pitch is 40 units. Allow a quarter point of shrink.
+\setlength{\baselineskip}{1.25em minus 0.25pt}
+
+\setlength{\spaceskip}{0.5em plus\fontdimen3\font minus\fontdimen4\font}
+}

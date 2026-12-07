@@ -258,6 +258,7 @@ overlapping ink is dark.
 
 | Original | Reproduction | Diff |
 | --- | --- | --- |
+| ![Figure 4 original](samples/original/figure4.png) | ![Figure 4 reproduction](samples/generated/figure4.png) | ![Figure 4 diff](samples/generated/figure4.diff.png) |
 | ![Figure 7 original](samples/original/figure7.png) | ![Figure 7 reproduction](samples/generated/figure7.png) | ![Figure 7 diff](samples/generated/figure7.diff.png) |
 | ![Figure 8 original](samples/original/figure8.png) | ![Figure 8 reproduction](samples/generated/figure8.png) | ![Figure 8 diff](samples/generated/figure8.diff.png) |
 

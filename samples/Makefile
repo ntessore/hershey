@@ -23,7 +23,8 @@ build $(OUT) $(TTF_DIR):
 $(FIGURE_PDFS): build/%.pdf: %.tex | build
 	$(LUALATEX) $(LATEX_FLAGS) $<
 
-build/figure4.pdf build/figure5.pdf: $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Bold.ttf
+build/figure4.pdf: hershey.sty $(TTF_DIR)/HersheySerif-Medium.ttf $(TTF_DIR)/HersheySerif-Bold.ttf
+build/figure5.pdf: $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Bold.ttf
 build/figure7.pdf: $(TTF_DIR)/HersheySans-Regular.ttf $(TTF_DIR)/HersheySansDisplay-Regular.ttf $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Italic.ttf $(TTF_DIR)/HersheySerifDisplay-Regular.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf \
   $(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regular.ttf $(TTF_DIR)/HersheyGothicItalian-Regular.ttf
 build/figure8.pdf: $(TTF_DIR)/HersheySerif-Medium.ttf $(TTF_DIR)/HersheySerif-Italic.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf

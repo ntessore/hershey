@@ -1,77 +1,120 @@
+% This file uses a lot of manual vertical and horizontal spacing. This is done
+% to recreate the choices of Hershey's typesetting system, which disagree with
+% the choices in LaTeX, and do not appear to follow a set of automated rules.
+
+% To make things even more complicated, the entire page is typeset "under
+% tension" to make everything fit on one page; this noticeably compresses the
+% vertical space, e.g. in the last paragraph.
+
 \documentclass{article}
-% Main-text cap height in the 288 dpi scan: 27 pixels.
+
+\setlength{\paperwidth}{503pt}
 \usepackage[
-  paperwidth=490.52bp,paperheight=600.44bp,
-  left=23.85bp,right=16.59bp,top=8.22bp,bottom=7.26bp
+  paperwidth=\paperwidth, paperheight=1.242\paperwidth,
+  left=0.04\paperwidth, right=0.0295\paperwidth,
+  top=0.0125\paperwidth, bottom=0.0145\paperwidth,
 ]{geometry}
 \pagestyle{empty}
-\usepackage[math-style=upright]{unicode-math}
-\setmainfont{HersheySerif-Regular.ttf}[
+\usepackage[math-style=TeX,mathbf=sym]{unicode-math}
+\usepackage{hershey}
+\setmainfont{HersheySerif-Medium.ttf}[
   Path=../fonts/ttf/, BoldFont=HersheySerif-Bold.ttf
 ]
-\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/]
+\setmathfont{HersheySerif-Medium.ttf}[Path=../fonts/ttf/, Ligatures=NoCommon]
 
 \begin{document}
+\frenchspacing
+\hyphenpenalty=10000
+
 \noindent coincides with the circle of radius $r$. The area of a spherical cap
 with polar angle $\theta$ on a sphere of unit radius is given by the equation
+\setlength{\abovedisplayskip}{7.83pt}
+\setlength{\belowdisplayskip}{8.34pt}
 \begin{equation}
-  \iint \sin\theta\, d\theta\,d\phi = 2\pi(1-\cos\theta)
+  \smallint \! \smallint \, \sin\theta \; d\theta \; d\phi
+  = 2\pi (1 - \cos\theta)
   \tag{16}
 \end{equation}
 The equation for the streamline therefore is
+\setlength{\abovedisplayskip}{9.02pt}
+\setlength{\belowdisplayskip}{11.42pt}
 \begin{equation}
-  \text{flux} = 2\pi q\left(1-\frac{z}{\sqrt{r^2+z^2}}\right)-\pi r^2W=0
+  \symup{flux}
+  = 2\pi q \; \biggl( 1 - \frac{z}{\sqrt{r^2 + z^2}} \biggr) - \pi r^2 W
+  = 0
   \tag{17}
 \end{equation}
 upstream of the source, and is
+\setlength{\abovedisplayskip}{8.42pt}
+\setlength{\belowdisplayskip}{11.62pt}
 \begin{equation}
-  \text{flux} = -2\pi q\left(1-\frac{|z|}{\sqrt{r^2+z^2}}\right)-\pi r^2W=-4\pi q
+  \symup{flux}
+  = - \: 2\pi q \; \biggl( 1 - \frac{|z|}{\sqrt{r^2 + z^2}} \biggr) - \pi r^2 W
+  = - \: 4\pi q
   \tag{18}
 \end{equation}
 downstream of the source. The two equations are equivalent. Solution for $z$
 leads to the equation
+\setlength{\abovedisplayshortskip}{7.84pt}
+\setlength{\belowdisplayshortskip}{9.39pt}
 \begin{equation}
-  \left(\frac{W}{q}\right)^{\frac12}z =
-    \frac{1-\dfrac{W}{2q}r^2}{\sqrt{1-\dfrac{W}{4q}r^2}}
+  \biggl( \frac{W}{q} \biggr)^{\mkern-0.5mu\frac12} \mkern-2mu z
+  = \frac{1 - \dfrac{W}{2q} r^2}{\sqrt{1 - \dfrac{W}{4q}r^2}}
   \tag{19}
 \end{equation}
 along the streamline. The velocity of flow from the source is given by the
 equation
+\setlength{\abovedisplayskip}{8.47pt}
+\setlength{\belowdisplayskip}{9.72pt}
 \begin{equation}
-  \frac{q}{r^2+z^2}=W\left(1-\frac{W}{4q}r^2\right)
+  \frac{q}{r^2 + z^2} = W \; \biggl(1 - \frac{W}{4q} r^2\biggr)
   \tag{20}
 \end{equation}
 along the streamline. The square of the local velocity is given by the equation
+\setlength{\abovedisplayskip}{7.77pt}
+\setlength{\belowdisplayskip}{9.01pt}
 \begin{equation}
-  v^2=W^2-\frac{2qWz}{(r^2+z^2)^{\frac32}}+\frac{q^2}{(r^2+z^2)^2}
-    =W^2\left(\frac{W}{q}r^2-\frac{\frac{3}{16}W^2}{q^2}r^4\right)
+  \mathbf{v}^2
+  = W^2 - \frac{2qWz}{(r^2 + z^2)^{\mkern-1mu\frac32}}
+  + \frac{q^2}{(r^2 + z^2)^2}
+  = W^2 \biggl( \frac{W}{q} r^2 - \frac{\frac{3}{16} W^2}{q^2} r^4 \biggr)
   \tag{21}
 \end{equation}
 When the square of the velocity is integrated over the surface of the boundary,
-the only surviving component of $d\text{\bfseries s}$ is $2\pi r\,dr$ in the
-$z$\textendash direction by symmetry. Thus the force $\text{\bfseries f}$ on
-the boundary is given by the equation
+the only surviving component of $d\mathbf{s}$ is $2\pi \: r \: dr$ in the
+$z$-direction by symmetry. Thus the force $\mathbf{f}$ on the boundary is given
+by the equation
+\setlength{\abovedisplayskip}{6.78pt}
+\setlength{\belowdisplayskip}{9.86pt}
 \begin{equation}
-  \text{\bfseries f}=\pi\rho W^2\text{\bfseries k}\int
-    \left(1-\frac{W}{q}r^2+\frac{\frac{3}{16}W^2}{q^2}r^4\right)r\,dr
+  \mathbf{f}
+  = \pi\rho W^2 \mathbf{k} \,
+  \int \, \biggl(
+    1 - \frac{W}{q} r^2 + \mkern-2.5mu \frac{\frac{3}{16} W^2}{q^2} r^4
+  \biggr) \: r \; dr
   \tag{22}
 \end{equation}
 Integration with respect to $r$ in the range
+\setlength{\abovedisplayskip}{2.10pt}
+\setlength{\belowdisplayskip}{4.68pt}
 \begin{equation}
-  0\leq r^2\leq\frac{4q}{W}
+  0 \leqq r^2 \leqq \frac{4q}{W}
   \tag{23}
 \end{equation}
 leads to the equation
+\setlength{\abovedisplayshortskip}{7.63pt}
+\setlength{\belowdisplayshortskip}{8.17pt}
 \begin{equation}
-  \text{\bfseries f}=0
+  \mathbf{f} = 0
   \tag{24}
 \end{equation}
 Thus the force on the boundary is not equal to the force on the source.
 
 That the force on the boundary can be zero may be seen by a consideration of
-the variation of $v^2$ along the boundary. At the vertex of the boundary there
-is a stagnation point and the Bernoulli pressure is positive. At a point
-opposite to the source the square of the velocity is the sum of the squares of
-the free\textendash stream velocity and the radial velocity from the source.
+the variation of $\mathbf{v}^2$ along the boundary. At the vertex of the
+boundary there is a stagnation point and the Bernoulli pressure is positive. At
+a point opposite to the source the square of the velocity is the sum of the
+squares of the free-stream velocity and the radial velocity from the source.
 The Bernoulli pressure is negative and is applied over
+
 \end{document}
