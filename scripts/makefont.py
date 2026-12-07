@@ -44,6 +44,8 @@ render at their source raster size in first-level scripts.
 
 import argparse
 import os
+import re
+import subprocess
 import sys
 import unicodedata
 from ast import literal_eval
@@ -51,6 +53,7 @@ from cmath import phase, rect
 from collections import defaultdict
 from configparser import ConfigParser, Error
 from dataclasses import dataclass
+from datetime import date
 from itertools import pairwise
 from math import ceil, floor, isfinite, pi, sqrt, tan, tau
 from pathlib import Path
@@ -699,6 +702,44 @@ def set_math(font, config, unit, baseline, stroke_width):
         font[name].verticalVariants = " ".join(sizes)
 
 
+def git_version():
+    root = Path(__file__).resolve().parents[1]
+    if not (root / ".git").exists():
+        return "0.0"
+    try:
+        result = subprocess.run(
+            ["git", "describe", "--tags", "--long", "--always", "--dirty",
+             "--match", "v[0-9]*.[0-9]*", "--match", "[0-9]*.[0-9]*",
+             "--exclude", "*.*.*", "--exclude", "*[!v0-9.]*"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except FileNotFoundError:
+        return "0.0"
+    description = result.stdout.strip()
+    if not description:
+        return "0.0"
+
+    dirty = description.endswith("-dirty")
+    description = description.removesuffix("-dirty")
+    match = re.fullmatch(r"v?(\d+)\.(\d+)-(\d+)-(g[0-9a-f]+)", description)
+    if match:
+        major, minor, distance, node = match.groups()
+        if distance == "0" and not dirty:
+            return f"{major}.{minor}"
+    else:
+        major, minor = "0", "0"
+        node = f"g{description}"
+        distance = subprocess.check_output(
+            ["git", "rev-list", "--count", "HEAD"], cwd=root, text=True
+        ).strip()
+
+    local = f"{node}.d{date.today():%Y%m%d}" if dirty else node
+    return f"{major}.{int(minor) + 1}.dev{distance}+{local}"
+
+
 def main(args):
     # load font spec
     config = ConfigParser(
@@ -716,7 +757,7 @@ def main(args):
     family = meta["family"]
     style = meta["style"]
     italic_angle = meta.getfloat("italic-angle", fallback=0.0)
-    version = meta["version"]
+    version = args.version if args.version is not None else git_version()
     designer = meta["designer"]
     license_file = meta["license-file"]
     vendor_url = meta["vendor-url"]
@@ -887,6 +928,7 @@ def main(args):
         font.fontname = psname
         font.fullname = fullname
         font.version = version
+        font.appendSFNTName("English (US)", "Version", f"Version {version}")
         if style == "Italic":
             font.italicangle = italic_angle
             font.appendSFNTName("English (US)", 2, subfamily)
@@ -1017,6 +1059,10 @@ if __name__ == "__main__":
         "--format",
         default="ttf",
         help="generate font files in this format",
+    )
+    parser.add_argument(
+        "--version",
+        help="set the font version explicitly instead of reading Git tags",
     )
     parser.add_argument(
         "-w",

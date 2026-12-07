@@ -273,6 +273,18 @@ Published GitHub releases include separate `.ttf.zip` and `.otf.zip` downloads
 for each font family. Each ZIP contains every weight and style in that format
 built from the release tag.
 
+Release tags use `vMAJOR.MINOR`, such as `v0.1`. The tag sets the version
+embedded in both font formats. Increase `MAJOR` and reset `MINOR` to zero
+for incompatible changes, including changes that can alter the appearance
+of existing output. Increase `MINOR` for compatible additions and fixes.
+A clean checkout at `v0.1` builds as `0.1`. Development builds use a version
+scheme based on `setuptools-scm`. For example, three commits after that tag the
+version could be `0.2.dev3+gabc1234`. The next minor version is used because
+release versions have two components. Modified tracked files add a date suffix
+such as `.d20261207`.  Repositories without version tags start at `0.1.devN`,
+where `N` is the commit count. Source archives without Git metadata use `0.0`.
+Set `FONT_VERSION` to build with an explicit version.
+
 After building the fonts, run `make fontimages` with `fontimage` installed to
 generate previews in `figures/fonts/`.
 

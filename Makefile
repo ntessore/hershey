@@ -1,6 +1,7 @@
 FONTFORGE = fontforge
 FONTIMAGE = fontimage
 FONT_FORMAT ?= ttf
+FONT_VERSION ?=
 
 FONTIMAGE_FLAGS ?= --pixelsize 150
 
@@ -74,5 +75,5 @@ figures/fonts/%.png: fonts/ttf/%.ttf
 
 $(FONT_FAMILIES): %: fonts/%.ini scripts/makefont.py LICENSE $(wildcard glyphs/*.ini)
 	mkdir -p fonts/$(FONT_FORMAT)
-	$(FONTFORGE) -script scripts/makefont.py -f $(FONT_FORMAT) -P fonts/$(FONT_FORMAT) $<
+	$(FONTFORGE) -script scripts/makefont.py -f $(FONT_FORMAT) -P fonts/$(FONT_FORMAT) $(if $(FONT_VERSION),--version "$(FONT_VERSION)") $<
 

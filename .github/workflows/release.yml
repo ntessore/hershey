@@ -21,9 +21,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends fontforge python3-fontforge make zip
 
       - name: Build fonts
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          make fonts
-          make fonts FONT_FORMAT=otf
+          version=${RELEASE_TAG#v}
+          if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Release tags must use MAJOR.MINOR with an optional v prefix.' >&2
+            exit 1
+          fi
+          make fonts FONT_VERSION="$version"
+          make fonts FONT_FORMAT=otf FONT_VERSION="$version"
 
       - name: Package fonts by family and format
         run: |
