@@ -198,18 +198,21 @@ def diff_sheet(before, after, columns, selectors, *, fit_width=False):
         panels.append((key, (min(bounds), max(bounds)), *strokes))
 
     def render_panel(key, _bounds, _strokes, cx, cy, half_width, half_height, unit):
-        label = draw_label(key, cx - half_width * unit, cy - half_height * unit)
-        elements = [label, '<g style="isolation:isolate">']
-        for drawing, color in zip(comparisons[key], ("#ff0000", "#0000ff")):
+        elements = [draw_label(key, cx - half_width * unit, cy - half_height * unit)]
+        old, new = comparisons[key]
+        before_color, after_color = "#AC4000", "#006CAC"
+        layers = [(old, before_color, 1), (new, after_color, 1)]
+        if old is not None and new is not None:
+            layers.append((old, before_color, 0.5))
+        for drawing, color, opacity in layers:
             if drawing is None:
                 continue
             bounds, strokes = drawing
-            elements.append('<g style="mix-blend-mode:multiply">')
+            elements.append(f'<g opacity="{opacity}">')
             elements.extend(draw_fills(strokes, cx, cy, unit, color))
             elements.extend(draw_glyph(bounds, [points for points, _ in strokes],
                                        cx, cy, unit, color=color, bound_color=color))
             elements.append("</g>")
-        elements.append("</g>")
         return elements
 
     return draw_panels(panels, columns, render_panel, fit_width=fit_width)
@@ -220,7 +223,7 @@ def main():
     parser.add_argument("ini", type=Path, help="glyph INI file")
     parser.add_argument("glyphs", nargs="*", help="symbol numbers or glyph keys (default: all)")
     parser.add_argument("--diff", type=Path, metavar="AFTER",
-                        help="compare with a later INI (before red, after blue, overlap black)")
+                        help="compare with a later INI (before rust, after blue, overlap grey)")
     parser.add_argument("-o", "--output", type=Path, help="output SVG file (default: stdout)")
     parser.add_argument("--columns", type=int, default=5, help="maximum panels per row (default: 5)")
     args = parser.parse_intermixed_args()
