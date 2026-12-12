@@ -104,7 +104,7 @@ def draw_sheet(glyphs, columns):
     return draw_panels(panels, columns, draw_panel)
 
 
-def draw_panels(panels, columns, render_panel):
+def draw_panels(panels, columns, render_panel, *, fit_width=False):
     if not panels:
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48">'
@@ -125,9 +125,15 @@ def draw_panels(panels, columns, render_panel):
     cell_width, cell_height = 2 * half_width * unit, 2 * half_height * unit
     width = 2 * margin + columns * cell_width
     height = 2 * margin + rows * cell_height
+    viewport = ""
+    if fit_width:
+        viewport = (
+            f' style="display:block;width:100%;height:calc(100vw * {height} / {width})"'
+            ' preserveAspectRatio="xMinYMin meet"'
+        )
     elements = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}">',
+        f'viewBox="0 0 {width} {height}"{viewport}>',
         '<rect width="100%" height="100%" fill="white"/>',
     ]
     for index in range(1, 2 * half_width * columns):
@@ -175,7 +181,7 @@ def read_drawing(definition):
     return tuple(glyph["bounds"]), strokes
 
 
-def diff_sheet(before, after, columns, selectors):
+def diff_sheet(before, after, columns, selectors, *, fit_width=False):
     comparisons = {}
     panels = []
     for key, _ in select_glyphs(before | after, selectors):
@@ -206,7 +212,7 @@ def diff_sheet(before, after, columns, selectors):
         elements.append("</g>")
         return elements
 
-    return draw_panels(panels, columns, render_panel)
+    return draw_panels(panels, columns, render_panel, fit_width=fit_width)
 
 
 def main():

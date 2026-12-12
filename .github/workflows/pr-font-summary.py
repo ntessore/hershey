@@ -137,7 +137,8 @@ def main():
     parser.add_argument("--svg", type=Path, required=True)
     args = parser.parse_args()
     old_library, new_library = read_library(args.before), read_library(args.after)
-    args.svg.write_text(diff_sheet(old_library, new_library, columns=5, selectors=[]), encoding="utf-8")
+    svg = diff_sheet(old_library, new_library, columns=5, selectors=[], fit_width=True)
+    args.svg.write_text(svg, encoding="utf-8")
     print(font_summary(read_fonts(args.before, old_library), read_fonts(args.after, new_library)), end="")
 
 
