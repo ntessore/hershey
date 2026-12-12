@@ -1,0 +1,109 @@
+name: PR font summary
+
+on: pull_request
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: pr-font-summary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  summarize:
+    name: Compare fonts and draw glyphs
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    outputs:
+      summary: ${{ steps.compare.outputs.summary }}
+      glyph-url: ${{ steps.glyphs.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare against the PR merge base
+        id: compare
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          summary="$RUNNER_TEMP/font-summary.md"
+          python3 -B .github/workflows/pr-font-summary.py "$base" "$HEAD_SHA" \
+            --svg "$RUNNER_TEMP/glyph-diff.svg" > "$summary"
+          {
+            printf 'summary<<FONT_SUMMARY_EOF\n'
+            LC_ALL=C awk -v run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '
+              {
+                bytes += length($0) + 1
+                if (bytes > 60000) {
+                  printf "\n[See the remaining rows in the Actions summary](%s).\n", run_url
+                  exit
+                }
+                print
+              }
+            ' "$summary"
+            printf 'FONT_SUMMARY_EOF\n'
+          } >> "$GITHUB_OUTPUT"
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload glyph diff SVG
+        id: glyphs
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/glyph-diff.svg
+          archive: false
+          if-no-files-found: error
+
+      - name: Link the SVG in the Actions summary
+        env:
+          GLYPH_URL: ${{ steps.glyphs.outputs.artifact-url }}
+        run: printf '\n[Open glyph diff SVG](%s)\n' "$GLYPH_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  comment:
+    name: Update PR comment
+    needs: summarize
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update the font summary comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FONT_SUMMARY: ${{ needs.summarize.outputs.summary }}
+          GLYPH_URL: ${{ needs.summarize.outputs.glyph-url }}
+        run: |
+          pull="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+          current_head=$(gh api "$pull" --jq '.head.sha')
+          if [[ "$current_head" != "$HEAD_SHA" ]]; then
+            exit 0
+          fi
+
+          marker='<!-- hershey-pr-font-summary -->'
+          body="$RUNNER_TEMP/pr-font-summary.md"
+          {
+            printf '%s\n## Font changes\n\n' "$marker"
+            printf '[Open glyph diff SVG](%s) · Before in rust, after in blue, overlap in grey.\n\n' "$GLYPH_URL"
+            printf '%s\n' "$FONT_SUMMARY"
+          } > "$body"
+
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          comment_id=$(gh api --paginate "$comments" --jq '
+            .[] | select(.user.login == "github-actions[bot]"
+              and (.body | startswith("<!-- hershey-pr-font-summary -->"))) | .id
+          ' | sed -n '1p')
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
+              -F "body=@$body" > /dev/null
+          else
+            gh api --method POST "$comments" -F "body=@$body" > /dev/null
+          fi
