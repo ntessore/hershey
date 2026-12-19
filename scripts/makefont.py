@@ -21,6 +21,9 @@ For gsub_alternate, list the alternate glyph IDs in order, separated by commas.
 A single ssty alternate is used at both script levels.
 Encoded Latin f-ligatures are also exposed through the standard liga feature
 when the font contains their component letters.
+Latin-1 compositions and OpenType mark positioning use the above and below
+anchor coordinates in glyph definitions. [accents] dotless-i can select
+the drawing for i under an upper accent.
 
 In [meta], use the same family name for related faces. The Italic style
 sets the font's italic flags, and italic-angle gives its slant in degrees.
@@ -58,7 +61,7 @@ from itertools import pairwise
 from math import ceil, floor, isfinite, pi, sqrt, tan, tau
 from pathlib import Path
 
-import fontforge
+from glyph_data import split_glyph_definition
 
 
 # nominal em for fonts
@@ -433,6 +436,12 @@ def load_glyphs(config, features):
             used.update(config[section])
             glyphs.update(config[section])
 
+    dotless_i = config.get("accents", "dotless-i", fallback=None)
+    if dotless_i is not None:
+        if dotless_i not in glyphs:
+            raise ValueError(f"[accents] dotless-i: undefined glyph {dotless_i}")
+        used.add(dotless_i)
+
     for lookup in features.values():
         for key, value in lookup.items():
             if key not in ("name", "type"):
@@ -461,11 +470,17 @@ def load_glyphs(config, features):
         if codepoint not in codepoints[glyph_id]:
             codepoints[glyph_id].append(codepoint)
 
-    return {
-        glyph_id: (codepoints[glyph_id], *parse_glyph(glyph_id, data))
-        for glyph_id, data in glyphs.items()
-        if glyph_id in used
-    }
+    loaded = {}
+    anchors = {}
+    for glyph_id, data in glyphs.items():
+        if glyph_id in used:
+            bounds, strokes, points = parse_glyph(glyph_id, data)
+            loaded[glyph_id] = (codepoints[glyph_id], bounds, strokes)
+            if points:
+                anchors[glyph_id] = points
+    authored = set(anchors)
+    compositions = add_latin1_accents(loaded, mapped, anchors, dotless_i)
+    return loaded, compositions, anchors, authored
 
 
 def is_coordinate_pair(value):
@@ -486,12 +501,63 @@ def feature_alternates(lookup, value):
     return (value,)
 
 
+def load_font_config(paths):
+    config = ConfigParser(interpolation=None)
+    config.optionxform = str
+    for path in paths:
+        with open(path, encoding="utf-8") as fp:
+            config.read_file(fp)
+    return config
+
+
+def font_features(config):
+    return {
+        section.removeprefix("feature."): config[section]
+        for section in config if section.startswith("feature.")
+    }
+
+
+def glyph_maps(config, glyphs, compositions):
+    charmap = dict(config["charmap"])
+    for codepoint, (name, _, _) in compositions.items():
+        charmap.setdefault(unicodedata.name(chr(codepoint)), name)
+    encoded = {
+        codepoint: glyph_id
+        for glyph_id, (codepoints, _, _) in glyphs.items()
+        for codepoint in codepoints
+    }
+    return charmap, encoded
+
+
+def glyph_substitutions(features, charmap, glyphs):
+    substitutions = {}
+    for feature, lookup in features.items():
+        for character, value in lookup.items():
+            if character in ("name", "type"):
+                continue
+            if character not in charmap:
+                raise ValueError(f"[feature.{feature}] {character}: undefined base character")
+            alternates = feature_alternates(lookup, value)
+            if feature == "ssty" and lookup["type"] == "gsub_alternate" and len(alternates) == 1:
+                alternates *= 2
+            for alternate in alternates:
+                if alternate not in glyphs:
+                    raise ValueError(f"[feature.{feature}] {character}: undefined glyph {alternate}")
+            base = charmap[character]
+            previous = substitutions.setdefault((feature, base), alternates)
+            if previous != alternates:
+                raise ValueError(f"[feature.{feature}] {base}: conflicting alternates {previous} and {alternates}")
+    return substitutions
+
+
 def parse_glyph(name, data):
     """Read the bounds and flagged strokes from a glyph definition."""
 
-    lines = data.splitlines()
     try:
-        bounds = literal_eval(lines[0])
+        bounds, lines, anchors = split_glyph_definition(data)
+    except (SyntaxError, ValueError) as exc:
+        raise ValueError(f"{name}: {exc}") from exc
+    try:
         if not is_coordinate_pair(bounds) or bounds[0] > bounds[1]:
             raise ValueError
     except (IndexError, OverflowError, SyntaxError, ValueError) as exc:
@@ -500,7 +566,7 @@ def parse_glyph(name, data):
         ) from exc
 
     strokes = []
-    for index, line in enumerate(lines[1:], start=1):
+    for index, line in enumerate(lines, start=1):
         try:
             stroke = literal_eval(line)
             if not isinstance(stroke, (tuple, list)):
@@ -512,7 +578,76 @@ def parse_glyph(name, data):
                 f"{name}: stroke {index} must contain at least two finite (x, y) points"
             ) from exc
         strokes.append(stroke)
-    return bounds, strokes
+    return bounds, strokes, anchors
+
+
+def is_below_mark(codepoint):
+    # Unicode combining classes Attached_Below and Below.
+    return unicodedata.combining(chr(codepoint)) in (202, 220)
+
+
+def add_latin1_accents(glyphs, mapped, anchors, dotless_i):
+    """Compose Latin-1 glyphs by aligning the two source anchors."""
+
+    compositions = {}
+    for codepoint in range(0xC0, 0x100):
+        decomposition = unicodedata.normalize("NFD", chr(codepoint))
+        if len(decomposition) != 2:
+            continue
+        letter, mark = map(ord, decomposition)
+        base, accent = mapped.get(letter), mapped.get(mark)
+        if base is None or accent is None:
+            continue
+
+        below = is_below_mark(mark)
+        body = dotless_i if letter == ord("i") and not below and dotless_i else base
+        if body not in anchors or accent not in anchors:
+            continue
+        if codepoint not in mapped:
+            body_above, body_below = anchors[body]
+            accent_above, accent_below = anchors[accent]
+            origin = body_below if below else body_above
+            attach = accent_above if below else accent_below
+            dx, dy = origin[0] - attach[0], origin[1] - attach[1]
+
+            _, bounds, _ = glyphs[base]
+            _, _, body_strokes = glyphs[body]
+            _, _, accent_strokes = glyphs[accent]
+            translated = [tuple((x + dx, y + dy) for x, y in stroke) for stroke in accent_strokes]
+            name = f"uni{codepoint:04X}"
+            glyphs[name] = ([codepoint], bounds, body_strokes + translated)
+            anchors[name] = (
+                body_above if below else (accent_above[0] + dx, accent_above[1] + dy),
+                (accent_below[0] + dx, accent_below[1] + dy) if below else body_below,
+            )
+            mapped[codepoint] = name
+
+        compositions[codepoint] = (mapped[codepoint], base, accent)
+
+    return compositions
+
+
+def combining_mark_anchors(glyphs, anchors):
+    """Assign the two authored raster points to their OpenType anchor classes."""
+
+    result = {}
+    for name, (above, below) in anchors.items():
+        codepoints, _, _ = glyphs[name]
+        mark = next((cp for cp in codepoints if unicodedata.combining(chr(cp))), None)
+        if mark is None:
+            result[name] = [
+                ("accent-above", "base", *above),
+                ("accent-below", "base", *below),
+            ]
+        else:
+            side = "below" if is_below_mark(mark) else "above"
+            attach, stack = (above, below) if side == "below" else (below, above)
+            result[name] = [
+                (f"accent-{side}", "mark", *attach),
+                (f"stack-{side}", "mark", *attach),
+                (f"stack-{side}", "basemark", *stack),
+            ]
+    return result
 
 
 def clearance_edge(start, end, radius):
@@ -741,14 +876,9 @@ def git_version():
 
 
 def main(args):
-    # load font spec
-    config = ConfigParser(
-        interpolation=None,
-    )
-    config.optionxform = lambda option: option
-    for path in args.config:
-        with open(path) as fp:
-            config.read_file(fp)
+    import fontforge
+
+    config = load_font_config(args.config)
 
     # font metadata
     meta = config["meta"]
@@ -783,21 +913,13 @@ def main(args):
         widths = {weight: weights.getfloat(weight) for weight in weights}
 
     # feature definitions
-    features = {}
-    for section in config:
-        if section.startswith("feature."):
-            features[section.removeprefix("feature.")] = config[section]
+    features = font_features(config)
 
-    glyphs = load_glyphs(config, features)
+    glyphs, compositions, anchors, _ = load_glyphs(config, features)
     if not glyphs:
         raise ValueError(f"{', '.join(args.config)}: font specification has no glyphs")
 
-    charmap = config["charmap"]
-    encoded_glyphs = {
-        codepoint: glyph_id
-        for glyph_id, (codepoints, _, _) in glyphs.items()
-        for codepoint in codepoints
-    }
+    charmap, encoded_glyphs = glyph_maps(config, glyphs, compositions)
     ligatures = []
     for codepoint in range(0xFB00, 0xFB05):
         if codepoint in encoded_glyphs:
@@ -807,25 +929,7 @@ def main(args):
                 ligatures.append((encoded_glyphs[codepoint], components))
     ligatures.sort(key=lambda rule: len(rule[1]), reverse=True)
 
-    substitutions = {}
-    for feature, lookup in features.items():
-        for character, value in lookup.items():
-            if character in ("name", "type"):
-                continue
-            if character not in charmap:
-                raise ValueError(f"[feature.{feature}] {character}: undefined base character")
-            alternates = feature_alternates(lookup, value)
-            if feature == "ssty" and lookup["type"] == "gsub_alternate" and len(alternates) == 1:
-                alternates *= 2
-            for alternate in alternates:
-                if alternate not in glyphs:
-                    raise ValueError(f"[feature.{feature}] {character}: undefined glyph {alternate}")
-            base = charmap[character]
-            previous = substitutions.setdefault((feature, base), alternates)
-            if previous != alternates:
-                raise ValueError(
-                    f"[feature.{feature}] {base}: conflicting alternates {previous} and {alternates}"
-                )
+    substitutions = glyph_substitutions(features, charmap, glyphs)
 
     index_glyphs = set()
     index_baseline = baseline
@@ -885,6 +989,12 @@ def main(args):
                         index_glyphs.add(alternate)
                     alternates.append(alternate)
                 substitutions["ssty", bold] = tuple(alternates)
+
+    mark_anchors = combining_mark_anchors(glyphs, anchors)
+    mark_classes = sorted({
+        anchor_class for points in mark_anchors.values()
+        for anchor_class, anchor_type, _, _ in points if anchor_type == "mark"
+    })
 
     print("---")
     print(family)
@@ -951,6 +1061,11 @@ def main(args):
         scripts = (("DFLT", ("dflt",)),)
         if "math" in config:
             scripts += (("math", ("dflt",)),)
+        latin_scripts = scripts + (("latn", ("dflt",)),)
+        if compositions:
+            font.addLookup("accent-composition", "gsub_ligature", 0,
+                           (("ccmp", latin_scripts),))
+            font.addLookupSubtable("accent-composition", "accent-composition-rules")
         for feature, lookup in features.items():
             font.addLookup(
                 feature,
@@ -965,9 +1080,23 @@ def main(args):
                 "standard-ligatures",
                 "gsub_ligature",
                 0,
-                (("liga", scripts + (("latn", ("dflt",)),)),),
+                (("liga", latin_scripts),),
             )
             font.addLookupSubtable("standard-ligatures", "standard-ligature-rules")
+        mark_scripts = latin_scripts + (("grek", ("dflt",)), ("cyrl", ("dflt",)))
+        for feature, lookup_type, prefix, after in (
+            ("mark", "gpos_mark2base", "accent-", ()),
+            ("mkmk", "gpos_mark2mark", "stack-", ("mark-attachment",)),
+        ):
+            classes = [name for name in mark_classes if name.startswith(prefix)]
+            if not classes:
+                continue
+            lookup_name = f"{feature}-attachment"
+            subtable = f"{lookup_name}-rules"
+            font.addLookup(lookup_name, lookup_type, 0, ((feature, mark_scripts),), *after)
+            font.addLookupSubtable(lookup_name, subtable)
+            for anchor_class in classes:
+                font.addAnchorClass(subtable, anchor_class)
 
         # add glyphs
         win_ascent = max(0, ascent)
@@ -997,6 +1126,12 @@ def main(args):
                 raise ValueError(f"{fullname}, glyph {glyphname}: {exc}") from exc
             del pen
             glyph.width = round((right - left) * glyph_unit)
+            for anchor_class, anchor_type, x, y in mark_anchors.get(glyphname, ()):
+                if anchor_class in mark_classes:
+                    glyph.addAnchorPoint(
+                        anchor_class, anchor_type,
+                        round((x - left) * glyph_unit), round((glyph_baseline - y) * glyph_unit),
+                    )
             _, ymin, _, ymax = glyph.boundingBox()
             win_ascent = max(win_ascent, ceil(ymax))
             win_descent = max(win_descent, ceil(-ymin))
@@ -1008,6 +1143,8 @@ def main(args):
         font.os2_windescent = win_descent
 
         # Set up substitutions once every glyph has been drawn.
+        for accented, base, mark in compositions.values():
+            font[accented].addPosSub("accent-composition-rules", (base, mark))
         for (feature, base), alternates in substitutions.items():
             lookup = features[feature]
             replacement = alternates if lookup["type"] == "gsub_alternate" else alternates[0]

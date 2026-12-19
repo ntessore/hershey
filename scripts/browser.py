@@ -11,6 +11,8 @@ from io import StringIO
 from math import isfinite
 from pathlib import Path
 
+from glyph_data import split_glyph_definition
+
 
 def coordinate_pair(value):
     return (
@@ -21,13 +23,12 @@ def coordinate_pair(value):
 
 
 def parse_glyph(definition):
-    lines = definition.splitlines()
-    bounds = literal_eval(lines[0]) if lines else None
+    bounds, lines, anchors = split_glyph_definition(definition)
     if not coordinate_pair(bounds) or bounds[0] > bounds[1]:
         raise ValueError("expected two finite bounds in left-to-right order")
 
     strokes = []
-    for index, line in enumerate(lines[1:], 1):
+    for index, line in enumerate(lines, 1):
         expression = parse(line.lstrip(" \t"), mode="eval").body
         stroke = literal_eval(expression)
         flags = ""
@@ -49,7 +50,7 @@ def parse_glyph(definition):
             parts.extend([source[point.col_offset:end].decode(), ""])
         parts[-1] += source[end:].decode()
         strokes.append({"points": stroke, "fill": "f" in flags, "source": parts})
-    return {"bounds": bounds, "strokes": strokes}
+    return {"bounds": bounds, "strokes": strokes, "anchors": anchors}
 
 
 def read_font(content, filename):
