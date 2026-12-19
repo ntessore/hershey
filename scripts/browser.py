@@ -11,7 +11,7 @@ from io import StringIO
 from math import isfinite
 from pathlib import Path
 
-from glyph_data import split_glyph_definition
+from makefont import split_glyph_definition
 
 
 def coordinate_pair(value):

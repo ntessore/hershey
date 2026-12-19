@@ -9,13 +9,13 @@ from math import ceil, hypot
 from pathlib import Path
 
 from browser import parse_glyph
-from glyph_data import split_glyph_definition
 from makefont import (
     combining_mark_anchors,
     font_features,
     glyph_maps,
     load_font_config,
     load_glyphs,
+    split_glyph_definition,
 )
 
 
