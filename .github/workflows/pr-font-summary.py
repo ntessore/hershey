@@ -10,7 +10,8 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from draw import diff_sheet, read_drawing
+from _glyphs import read_drawing
+from draw import diff_sheet
 
 
 def git(*args):

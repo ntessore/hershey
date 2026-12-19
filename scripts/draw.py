@@ -3,30 +3,21 @@
 
 import argparse
 from ast import literal_eval
-from configparser import ConfigParser, Error
+from configparser import Error
 from html import escape
 from math import ceil, hypot
 from pathlib import Path
 
-from browser import parse_glyph
-from makefont import (
+from _glyphs import (
     combining_mark_anchors,
     font_features,
     glyph_maps,
     load_font_config,
     load_glyphs,
+    read_drawing,
+    read_glyphs,
     split_glyph_definition,
 )
-
-
-def read_glyphs(path):
-    config = ConfigParser(interpolation=None)
-    config.optionxform = str
-    with path.open(encoding="utf-8") as stream:
-        config.read_file(stream)
-    return {
-        key: value for section in config.sections() for key, value in config[section].items()
-    }
 
 
 def symbol_number(key):
@@ -255,17 +246,6 @@ def draw_panels(panels, columns, render_panel, *, fit_width=False, extra_points=
         cy = margin + row * cell_height + cell_height // 2
         elements.extend(render_panel(key, bounds, strokes, cx, cy, half_width, half_height, unit))
     return "\n".join([*elements, "</svg>", ""])
-
-
-def read_drawing(definition):
-    if definition is None:
-        return None
-    glyph = parse_glyph(definition)
-    strokes = tuple(
-        (tuple(map(tuple, stroke["points"])), stroke["fill"])
-        for stroke in glyph["strokes"]
-    )
-    return tuple(glyph["bounds"]), strokes
 
 
 def diff_sheet(before, after, columns, selectors, *, fit_width=False):

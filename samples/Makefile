@@ -41,7 +41,7 @@ $(TTF_DIR)/HersheyGothicItalian-Regular.ttf: ../fonts/gothic-italian.ini
 $(TTF_DIR)/HersheySans-Regular.ttf $(TTF_DIR)/HersheySansDisplay-Regular.ttf \
 $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Medium.ttf $(TTF_DIR)/HersheySerif-Bold.ttf $(TTF_DIR)/HersheySerif-Italic.ttf \
 $(TTF_DIR)/HersheySerifDisplay-Regular.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf \
-$(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regular.ttf $(TTF_DIR)/HersheyGothicItalian-Regular.ttf: ../scripts/makefont.py ../LICENSE $(GLYPHS) | $(TTF_DIR)
+$(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regular.ttf $(TTF_DIR)/HersheyGothicItalian-Regular.ttf: ../scripts/makefont.py ../scripts/_glyphs.py ../LICENSE $(GLYPHS) | $(TTF_DIR)
 	cd .. && $(FONTFORGE) -lang=py -script scripts/makefont.py $(patsubst ../%,%,$(filter ../fonts/%.ini,$^)) \
 	  -w $(if $(filter %-Bold.ttf,$@),Bold,$(if $(filter %-Medium.ttf,$@),Medium,Regular)) -P $(patsubst ../%,%,$(TTF_DIR))
 
