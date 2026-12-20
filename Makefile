@@ -73,7 +73,7 @@ fontimages: $(addprefix figures/fonts/,$(addsuffix .png,$(FONTS)))
 figures/fonts/%.png: fonts/ttf/%.ttf
 	$(FONTIMAGE) $(FONTIMAGE_FLAGS) -o $@ $<
 
-$(FONT_FAMILIES): %: fonts/%.ini scripts/makefont.py LICENSE $(wildcard glyphs/*.ini)
+$(FONT_FAMILIES): %: fonts/%.ini scripts/makefont.py scripts/_glyphs.py LICENSE $(wildcard glyphs/*.ini)
 	mkdir -p fonts/$(FONT_FORMAT)
 	$(FONTFORGE) -script scripts/makefont.py -f $(FONT_FORMAT) -P fonts/$(FONT_FORMAT) $(if $(FONT_VERSION),--version "$(FONT_VERSION)") $<
 

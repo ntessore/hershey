@@ -3,22 +3,21 @@
 
 import argparse
 from ast import literal_eval
-from configparser import ConfigParser, Error
+from configparser import Error
 from html import escape
 from math import ceil, hypot
 from pathlib import Path
 
-from browser import parse_glyph
-
-
-def read_glyphs(path):
-    config = ConfigParser(interpolation=None)
-    config.optionxform = str
-    with path.open(encoding="utf-8") as stream:
-        config.read_file(stream)
-    return {
-        key: value for section in config.sections() for key, value in config[section].items()
-    }
+from _glyphs import (
+    combining_mark_anchors,
+    font_features,
+    glyph_maps,
+    load_font_config,
+    load_glyphs,
+    read_drawing,
+    read_glyphs,
+    split_glyph_definition,
+)
 
 
 def symbol_number(key):
@@ -28,7 +27,10 @@ def symbol_number(key):
 def select_glyphs(glyphs, selectors):
     if not selectors:
         return list(glyphs.items())
-    by_number = {int(symbol_number(key)): key for key in glyphs}
+    by_number = {
+        int(symbol_number(key)): key for key in glyphs
+        if symbol_number(key).isascii() and symbol_number(key).isdecimal()
+    }
     selected = []
     for selector in selectors:
         key = by_number.get(int(selector), selector) if selector.isascii() and selector.isdecimal() else selector
@@ -97,14 +99,87 @@ def draw_panel(key, bounds, strokes, cx, cy, half_width, half_height, unit):
     return [label, *draw_glyph(bounds, strokes, cx, cy, unit)]
 
 
-def draw_sheet(glyphs, columns):
-    panels = [
-        (key, *map(literal_eval, data.splitlines())) for key, data in glyphs
-    ]
+def draw_sheet(glyphs, columns, *, show_anchors=False):
+    panels = []
+    anchors = {}
+    for key, data in glyphs:
+        bounds, lines, authored = split_glyph_definition(data)
+        panels.append((key, bounds, *map(literal_eval, lines)))
+        if show_anchors and authored:
+            anchors[key] = [(label, x, y) for label, (x, y) in zip(("Above", "Below"), authored)]
+    if show_anchors:
+        return draw_anchor_sheet(panels, columns, anchors, anchors)
     return draw_panels(panels, columns, draw_panel)
 
 
-def draw_panels(panels, columns, render_panel, *, fit_width=False):
+def draw_anchor_sheet(panels, columns, anchors, authored):
+    def render_panel(key, bounds, strokes, cx, cy, half_width, half_height, unit):
+        elements = draw_panel(key, bounds, strokes, cx, cy, half_width, half_height, unit)
+        bottom = max((y for stroke in strokes for _, y in stroke), default=0)
+        labels = {}
+        for label, x, y in anchors.get(key, ()):
+            labels.setdefault((x, y), []).append(label)
+        color = "#AC4000" if key in authored else "#006CAC"
+        source = "Explicit" if key in authored else "Composed"
+        label_y = float("-inf")
+        for (x, y), names in sorted(labels.items(), key=lambda item: item[0][1]):
+            px, py = cx + x * unit, cy + y * unit
+            label_y = max(py + (16 if y >= bottom else 5), label_y + 20)
+            label = escape(f"{' / '.join(names)} ({x}, {y})")
+            elements.append(f'<g><title>{source}: {label}</title>')
+            elements.append(segment(px, py, px + 9, label_y - 4, 1, color))
+            elements.append(dot(px, py, 6, color))
+            elements.append(dot(px, py, 2.5, "white"))
+            elements.append(
+                f'<text x="{px + 12:g}" y="{label_y:g}" fill="{color}" '
+                f'font-family="sans-serif" font-size="15">{label}</text></g>'
+            )
+        return elements
+
+    points = [(x + 16, y) for labels in anchors.values() for _, x, y in labels]
+    return draw_panels(panels, columns, render_panel, extra_points=points)
+
+
+def draw_font_anchors(config, selectors, columns):
+    features = font_features(config)
+    glyphs, compositions, anchors, authored = load_glyphs(config, features)
+    _, encoded = glyph_maps(config, glyphs, compositions)
+    points = combining_mark_anchors(glyphs, anchors)
+    base_labels = {"accent-above": "Above", "accent-below": "Below"}
+    mark_classes = {
+        anchor_class for entries in points.values()
+        for anchor_class, role, _, _ in entries if role == "mark"
+    }
+    anchors = {}
+    for key, glyph_points in points.items():
+        anchors[key] = []
+        for anchor_class, role, x, y in glyph_points:
+            if anchor_class not in mark_classes:
+                continue
+            if role == "base":
+                label = base_labels[anchor_class]
+            elif role == "basemark":
+                label = "Next mark"
+            else:
+                label = "To base" if anchor_class.startswith("accent-") else "To mark"
+            anchors[key].append((label, x, y))
+
+    selected = []
+    for selector in selectors:
+        if selector.upper().startswith("U+"):
+            selector = encoded.get(int(selector[2:], 16), selector)
+        elif len(selector) == 1 and not selector.isdecimal():
+            selector = encoded.get(ord(selector), selector)
+        selected.append(selector)
+    drawable = glyphs if selected else {key: glyphs[key] for key in points}
+    panels = [
+        (key, bounds, *strokes)
+        for key, (_, bounds, strokes) in select_glyphs(drawable, selected)
+    ]
+    return draw_anchor_sheet(panels, columns, anchors, authored)
+
+
+def draw_panels(panels, columns, render_panel, *, fit_width=False, extra_points=()):
     if not panels:
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48">'
@@ -112,6 +187,9 @@ def draw_panels(panels, columns, render_panel, *, fit_width=False):
             '</svg>\n'
         )
     half_width, half_height = 17, 23
+    for x, y in extra_points:
+        half_width = max(half_width, ceil(abs(x) + 4))
+        half_height = max(half_height, ceil(abs(y) + 5))
     for _, bounds, *strokes in panels:
         half_width = max(half_width, ceil(max(map(abs, bounds)) + 4))
         for stroke in strokes:
@@ -170,17 +248,6 @@ def draw_panels(panels, columns, render_panel, *, fit_width=False):
     return "\n".join([*elements, "</svg>", ""])
 
 
-def read_drawing(definition):
-    if definition is None:
-        return None
-    glyph = parse_glyph(definition)
-    strokes = tuple(
-        (tuple(map(tuple, stroke["points"])), stroke["fill"])
-        for stroke in glyph["strokes"]
-    )
-    return tuple(glyph["bounds"]), strokes
-
-
 def diff_sheet(before, after, columns, selectors, *, fit_width=False):
     comparisons = {}
     panels = []
@@ -220,25 +287,33 @@ def diff_sheet(before, after, columns, selectors, *, fit_width=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("ini", type=Path, help="glyph INI file")
+    parser.add_argument("ini", type=Path, help="glyph INI file, or font INI with --anchors")
     parser.add_argument("glyphs", nargs="*", help="symbol numbers or glyph keys (default: all)")
     parser.add_argument("--diff", type=Path, metavar="AFTER",
                         help="compare with a later INI (before rust, after blue, overlap grey)")
     parser.add_argument("-o", "--output", type=Path, help="output SVG file (default: stdout)")
     parser.add_argument("--columns", type=int, default=5, help="maximum panels per row (default: 5)")
+    parser.add_argument("--anchors", action="store_true",
+                        help="show source anchors and composed glyph anchors when drawing a font INI")
     args = parser.parse_intermixed_args()
     if args.columns < 1:
         parser.error("--columns must be positive")
+    if args.anchors and args.diff is not None:
+        parser.error("--anchors cannot be combined with --diff")
 
     try:
-        glyphs = read_glyphs(args.ini)
-        if args.diff is not None:
-            svg = diff_sheet(glyphs, read_glyphs(args.diff), args.columns, args.glyphs)
+        config = load_font_config((args.ini,)) if args.anchors else None
+        if config is not None and "charmap" in config and "meta" in config:
+            svg = draw_font_anchors(config, args.glyphs, args.columns)
         else:
-            selected = select_glyphs(glyphs, args.glyphs)
-            if not selected:
-                parser.error("no glyphs selected")
-            svg = draw_sheet(selected, args.columns)
+            glyphs = read_glyphs(args.ini)
+            if args.diff is not None:
+                svg = diff_sheet(glyphs, read_glyphs(args.diff), args.columns, args.glyphs)
+            else:
+                selected = select_glyphs(glyphs, args.glyphs)
+                if not selected:
+                    parser.error("no glyphs selected")
+                svg = draw_sheet(selected, args.columns, show_anchors=args.anchors)
         if args.output:
             args.output.write_text(svg, encoding="utf-8")
         else:

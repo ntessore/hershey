@@ -3,7 +3,6 @@
 import argparse
 import json
 import unicodedata
-from ast import literal_eval, parse
 from configparser import ConfigParser, Error
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,45 +10,7 @@ from io import StringIO
 from math import isfinite
 from pathlib import Path
 
-
-def coordinate_pair(value):
-    return (
-        isinstance(value, (tuple, list))
-        and len(value) == 2
-        and all(type(number) in (int, float) and isfinite(number) for number in value)
-    )
-
-
-def parse_glyph(definition):
-    lines = definition.splitlines()
-    bounds = literal_eval(lines[0]) if lines else None
-    if not coordinate_pair(bounds) or bounds[0] > bounds[1]:
-        raise ValueError("expected two finite bounds in left-to-right order")
-
-    strokes = []
-    for index, line in enumerate(lines[1:], 1):
-        expression = parse(line.lstrip(" \t"), mode="eval").body
-        stroke = literal_eval(expression)
-        flags = ""
-        first_point = 0
-        if isinstance(stroke, (list, tuple)) and stroke and isinstance(stroke[0], str):
-            flags, *stroke = stroke
-            first_point = 1
-        if not isinstance(stroke, (list, tuple)) or not stroke or not all(
-            map(coordinate_pair, stroke)
-        ):
-            raise ValueError(f"stroke {index} must contain finite (x, y) points")
-        source = line.lstrip(" \t").encode()
-        prefix = line[:len(line) - len(line.lstrip(" \t"))]
-        parts = [prefix]
-        end = 0
-        for point in expression.elts[first_point:]:
-            parts[-1] += source[end:point.col_offset].decode()
-            end = point.end_col_offset
-            parts.extend([source[point.col_offset:end].decode(), ""])
-        parts[-1] += source[end:].decode()
-        strokes.append({"points": stroke, "fill": "f" in flags, "source": parts})
-    return {"bounds": bounds, "strokes": strokes}
+from _glyphs import parse_glyph_source
 
 
 def read_font(content, filename):
@@ -72,7 +33,7 @@ def read_font(content, filename):
                 "characters": [],
             }
             try:
-                glyph.update(parse_glyph(definition))
+                glyph.update(parse_glyph_source(definition))
             except (OverflowError, SyntaxError, ValueError) as exc:
                 glyph["error"] = str(exc)
 

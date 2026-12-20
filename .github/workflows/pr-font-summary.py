@@ -10,7 +10,8 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from draw import diff_sheet, read_drawing
+from _glyphs import font_features, glyph_maps, load_glyphs, read_drawing
+from draw import diff_sheet
 
 
 def git(*args):
@@ -40,12 +41,17 @@ def read_library(revision):
 def read_fonts(revision, library):
     fonts = {}
     for name, config in read_configs(revision, "fonts"):
-        glyphs = library | config.get("glyphs", {}) | config.get("contributed-glyphs", {})
-        charmap = config.pop("charmap", {})
-        characters = {
-            ord(unicodedata.lookup(character)): (glyph, glyphs.get(glyph))
-            for character, glyph in charmap.items()
-        }
+        spec = ConfigParser(interpolation=None)
+        spec.optionxform = str
+        spec.read_dict(config)
+        glyphs, compositions, _, _ = load_glyphs(spec, font_features(spec), library=library)
+        _, encoded = glyph_maps(spec, glyphs, compositions)
+        characters = {}
+        for code, glyph in encoded.items():
+            _, bounds, strokes = glyphs[glyph]
+            drawing = "\n".join([repr(bounds), *(repr(tuple(stroke)) for stroke in strokes)])
+            characters[code] = glyph, drawing
+        config.pop("charmap", None)
         fonts[name] = characters, config
     return fonts
 
@@ -137,9 +143,20 @@ def main():
     parser.add_argument("--svg", type=Path, required=True)
     args = parser.parse_args()
     old_library, new_library = read_library(args.before), read_library(args.after)
-    svg = diff_sheet(old_library, new_library, columns=5, selectors=[], fit_width=True)
+    before = read_fonts(args.before, old_library)
+    after = read_fonts(args.after, new_library)
+
+    def drawings(fonts):
+        return {
+            f"{face.replace('-', ' ')} U+{code:04X}": source
+            for face, (characters, _) in fonts.items()
+            for code, (_, source) in characters.items()
+        }
+
+    svg = diff_sheet(old_library | drawings(before), new_library | drawings(after),
+                     columns=5, selectors=[], fit_width=True)
     args.svg.write_text(svg, encoding="utf-8")
-    print(font_summary(read_fonts(args.before, old_library), read_fonts(args.after, new_library)), end="")
+    print(font_summary(before, after), end="")
 
 
 if __name__ == "__main__":

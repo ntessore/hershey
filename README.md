@@ -24,6 +24,10 @@ The Gothic faces use the principal-size Hershey alphabets with shared Gothic
 digits and punctuation. Hershey Gothic German includes ß and provides alternate
 forms for z and ß through OpenType stylistic set 1 (`ss01`).
 
+All seven families support accented Latin-1 letters in both precomposed and
+decomposed Unicode text. The two anchor points in each glyph definition
+control Latin-1 composition, generic combining accents, and stacked accents.
+
 ### Hershey Sans
 
 Hershey Sans is based on Hershey's Simplex glyphs. It includes Latin and
