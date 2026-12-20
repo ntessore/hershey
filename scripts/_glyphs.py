@@ -150,17 +150,21 @@ def feature_alternates(lookup, value):
     return (value,)
 
 
-def load_glyphs(config, features):
+def load_glyphs(config, features, *, library=None):
     """Load the glyphs used by the font and assign their Unicode code points."""
 
-    glyphs = {}
-    for path in sorted(GLYPH_DIR.glob("*.ini")):
-        source = load_font_config((path,))
-        for section in source.sections():
-            for glyph_id, definition in source[section].items():
-                if glyph_id in glyphs:
-                    raise ValueError(f"{path}: duplicate glyph {glyph_id}")
-                glyphs[glyph_id] = definition
+    if library is None:
+        glyphs = {}
+        for path in sorted(GLYPH_DIR.glob("*.ini")):
+            source = load_font_config((path,))
+            for section in source.sections():
+                for glyph_id, definition in source[section].items():
+                    if glyph_id in glyphs:
+                        raise ValueError(f"{path}: duplicate glyph {glyph_id}")
+                    glyphs[glyph_id] = definition
+
+    else:
+        glyphs = dict(library)
 
     used = set()
     for section in ("glyphs", "contributed-glyphs"):
