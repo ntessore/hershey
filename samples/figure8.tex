@@ -6,6 +6,7 @@
   headheight=12pt,headsep=7.9pt,footskip=13.2pt
 ]{geometry}
 \usepackage{fontspec}
+\defaultfontfeatures+{RawFeature=+ss02, WordSpace=\ifdefined\directlua 1.333333\else 1\fi}
 \setmainfont{HersheySerif-Medium.ttf}[
   UprightFeatures={LetterSpace=-4},
   Path=../fonts/ttf/,

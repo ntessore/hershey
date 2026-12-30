@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage[paperwidth=190mm,paperheight=151mm,margin=13mm]{geometry}
+\usepackage{fontspec}
+\usepackage[table]{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{3pt}
+\definecolor{captionink}{HTML}{435266}
+\definecolor{ruleink}{HTML}{D7DFE7}
+
+\newcommand{\punctuationsample}[2]{%
+  \makebox[25pt][l]{H H}%
+  \makebox[40pt][l]{x-ray}%
+  \makebox[17pt][l]{#1}%
+  #2%
+}
+\newcommand{\computermodernsample}[2]{%
+  {\usefont{OT1}{#1}{m}{#2}\fontsize{10}{12}\selectfont
+    \punctuationsample{\symbol{35}}{$-$}}%
+}
+\newcommand{\hersheysample}[2]{%
+  {\fontspec[Path=../fonts/ttf/,#2]{#1.ttf}\fontsize{9.2}{11}\selectfont
+    \punctuationsample{\#}{−}}%
+}
+\newcommand{\comparisonrow}[4]{%
+  \rule[-7pt]{0pt}{23pt}\small\sffamily #1 &
+  \computermodernsample{#3}{#4} & \hersheysample{#2}{} &
+  \hersheysample{#2}{RawFeature=+ss02,WordSpace=\ifdefined\directlua 1.333333\else 1\fi} \\
+  \hline
+}
+\newcommand{\comparisonheading}[2]{%
+  \shortstack[l]{\sffamily\bfseries #1 \\[3pt]
+                  \footnotesize\sffamily\color{captionink} #2}%
+}
+
+\begin{document}
+{\sffamily\bfseries\LARGE Hershey spacing and punctuation\par}
+\vspace{5pt}
+{\sffamily\small\color{captionink} Word space, hyphen, number sign, minus sign, and dashes\par}
+\vspace{13pt}
+
+\arrayrulecolor{ruleink}
+\begin{tabular}{@{}p{112pt}p{104pt}p{104pt}p{104pt}@{}}
+  & \comparisonheading{Computer Modern}{10 pt}
+  & \comparisonheading{Hershey default}{9.2 pt}
+  & \comparisonheading{Hershey original}{9.2 pt with \texttt{ss02}} \\[4pt]
+  \hline
+  \comparisonrow{Serif}{HersheySerif-Regular}{cmr}{n}
+  \comparisonrow{Serif Italic}{HersheySerif-Italic}{cmr}{it}
+  \comparisonrow{Serif Display}{HersheySerifDisplay-Regular}{cmr}{n}
+  \comparisonrow{Serif Display Italic}{HersheySerifDisplay-Italic}{cmr}{it}
+  \comparisonrow{Sans}{HersheySans-Regular}{cmss}{n}
+  \comparisonrow{Sans Display}{HersheySansDisplay-Regular}{cmss}{n}
+  \comparisonrow{Gothic English}{HersheyGothicEnglish-Regular}{cmr}{n}
+  \comparisonrow{Gothic German}{HersheyGothicGerman-Regular}{cmr}{n}
+  \comparisonrow{Gothic Italian}{HersheyGothicItalian-Regular}{cmr}{n}
+  \rule[-7pt]{0pt}{23pt}\small\sffamily En and em dashes &
+  {\usefont{OT1}{cmr}{m}{n}\fontsize{10}{12}\selectfont\symbol{123}\quad\symbol{124}} &
+  {\fontspec[Path=../fonts/ttf/]{HersheySerif-Regular.ttf}\fontsize{9.2}{11}\selectfont –\quad —} & \\
+  \hline
+\end{tabular}
+\par\vspace{9pt}
+{\raggedright\sffamily\small\color{captionink}
+The default word space advances 12 units. The hyphen has an 8-unit stroke
+with 3 units of padding on each side. The en and em dashes advance 16 and 32 units.
+The original space advances 16 units and its hyphen shares the minus drawing.\par}
+\end{document}

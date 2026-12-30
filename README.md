@@ -24,6 +24,11 @@ The Gothic faces use the principal-size Hershey alphabets with shared Gothic
 digits and punctuation. Hershey Gothic German includes ß and provides alternate
 forms for z and ß through OpenType stylistic set 1 (`ss01`).
 
+All faces use a 12-unit word space and a 14-unit hyphen advance on the 32-unit
+em, with a cap-height number sign. The en dash advances 16 units.
+OpenType stylistic set 2 (`ss02`) restores
+Hershey's 16-unit space, minus-width hyphen, and original number sign.
+
 ### Hershey Sans
 
 Hershey Sans is based on Hershey's Simplex glyphs. It includes Latin and

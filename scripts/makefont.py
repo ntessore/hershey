@@ -951,12 +951,14 @@ def main(args):
         scripts = (("DFLT", ("dflt",)),)
         if "math" in config:
             scripts += (("math", ("dflt",)),)
+        text_scripts = scripts + (("latn", ("dflt",)), ("grek", ("dflt",)), ("cyrl", ("dflt",)))
         for feature, lookup in features.items():
+            feature_scripts = text_scripts if re.fullmatch(r"ss\d{2}", feature) else scripts
             font.addLookup(
                 feature,
                 lookup["type"],
                 0,
-                ((feature, scripts),),
+                ((feature, feature_scripts),),
             )
             # add subtable with given name
             font.addLookupSubtable(feature, lookup["name"])

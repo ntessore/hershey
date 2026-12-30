@@ -8,6 +8,12 @@
 \usepackage[math-style=upright]{unicode-math}
 \pagestyle{empty}
 
+\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/, RawFeature=+ss02]
+% Use the calligraphic alphabet for the Simplex script row.
+\setmathfont{HersheySans-Regular.ttf}[Path=../fonts/ttf/, range=cal, RawFeature=+ss02]
+
+% All text families below use the historical spacing and punctuation.
+\defaultfontfeatures+{RawFeature=+ss02, WordSpace=\ifdefined\directlua 1.333333\else 1\fi}
 \setmainfont{HersheySerif-Regular.ttf}[
   Path=../fonts/ttf/, ItalicFont=HersheySerif-Italic.ttf
 ]
@@ -21,10 +27,6 @@
 \newfontfamily\gothicitalianfamily{HersheyGothicItalian-Regular.ttf}[Path=../fonts/ttf/]
 \DeclareTextFontCommand{\textsansdisplay}{\sansdisplayfamily}
 \DeclareTextFontCommand{\textserifdisplay}{\serifdisplayfamily}
-
-\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/]
-% Use the calligraphic alphabet for the Simplex script row.
-\setmathfont{HersheySans-Regular.ttf}[Path=../fonts/ttf/, range=cal]
 
 \begin{document}
 \setlength{\baselineskip}{19.4pt}
