@@ -40,9 +40,6 @@ The `original` option activates `ss02`. With LuaLaTeX's default renderer,
 ordinary word spacing still uses the font's 12-unit default. The historical
 figures set the nominal word space to half an em in their TeX sources.
 
-Run `make -C samples punctuation` for a side-by-side proof of both settings
-at 9.2 pt against Computer Modern at 10 pt in `samples/build/punctuation.pdf`.
-
 The comparison is also available as `make -C samples compare`. For Figure 7,
 the build renders the PDF to [`generated/figure7.png`](generated/figure7.png)
 and compares it with `original/figure7.png` to produce

@@ -12,16 +12,15 @@ FIGURE_PDFS = $(addprefix build/,$(addsuffix .pdf,$(FIGURES)))
 REPROS = $(addprefix $(OUT)/,$(addsuffix .png,$(FIGURES)))
 DIFFS = $(addprefix $(OUT)/,$(addsuffix .diff.png,$(FIGURES)))
 
-.PHONY: all $(FIGURES) compare punctuation
+.PHONY: all $(FIGURES) compare
 all: compare
 $(FIGURES): %: $(OUT)/%.diff.png
 compare: $(DIFFS)
-punctuation: build/punctuation.pdf
 
 build $(OUT) $(TTF_DIR):
 	mkdir -p $@
 
-$(FIGURE_PDFS) build/punctuation.pdf: build/%.pdf: %.tex | build
+$(FIGURE_PDFS): build/%.pdf: %.tex | build
 	$(LUALATEX) $(LATEX_FLAGS) $<
 
 build/figure4.pdf: hershey.sty $(TTF_DIR)/HersheySerif-Medium.ttf $(TTF_DIR)/HersheySerif-Bold.ttf
@@ -29,8 +28,6 @@ build/figure5.pdf: $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-B
 build/figure7.pdf: $(TTF_DIR)/HersheySans-Regular.ttf $(TTF_DIR)/HersheySansDisplay-Regular.ttf $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Italic.ttf $(TTF_DIR)/HersheySerifDisplay-Regular.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf \
   $(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regular.ttf $(TTF_DIR)/HersheyGothicItalian-Regular.ttf
 build/figure8.pdf: $(TTF_DIR)/HersheySerif-Medium.ttf $(TTF_DIR)/HersheySerif-Italic.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf
-build/punctuation.pdf: $(TTF_DIR)/HersheySans-Regular.ttf $(TTF_DIR)/HersheySansDisplay-Regular.ttf $(TTF_DIR)/HersheySerif-Regular.ttf $(TTF_DIR)/HersheySerif-Italic.ttf $(TTF_DIR)/HersheySerifDisplay-Regular.ttf $(TTF_DIR)/HersheySerifDisplay-Italic.ttf \
-  $(TTF_DIR)/HersheyGothicEnglish-Regular.ttf $(TTF_DIR)/HersheyGothicGerman-Regular.ttf $(TTF_DIR)/HersheyGothicItalian-Regular.ttf
 
 $(TTF_DIR)/HersheySans-Regular.ttf: ../fonts/sans.ini
 $(TTF_DIR)/HersheySansDisplay-Regular.ttf: ../fonts/sans-display.ini
