@@ -7,14 +7,16 @@
 \pagestyle{empty}
 \usepackage[math-style=upright]{unicode-math}
 \setmainfont{HersheySerif-Regular.ttf}[
-  Path=../fonts/ttf/, BoldFont=HersheySerif-Bold.ttf
+  Path=../fonts/ttf/, BoldFont=HersheySerif-Bold.ttf,
+  RawFeature=+ss02
 ]
-\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/]
+\setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/, RawFeature=+ss02]
 \usepackage[ngerman]{babel}
 \newcommand{\tensorA}{\symfrak{A}}
 \newcommand{\tensorB}{\symfrak{B}}
 
 \begin{document}
+\spaceskip=0.5em plus\fontdimen3\font minus\fontdimen4\font\relax
 \begin{center}
 Einstein: Zur einheitlichen Feldtheorie
 \end{center}
