@@ -36,20 +36,15 @@
 
 \ExplSyntaxOn
 \tl_new:N \l__hershey_original_feature_tl
-\tl_new:N \l__hershey_word_space_tl
 \bool_if:NT \l__hershey_original_bool
   {
     \tl_set:Nn \l__hershey_original_feature_tl { RawFeature=+ss02, }
-    % LuaTeX's default font loader takes the glue width from the 12-unit base glyph.
-    % XeTeX already measures the substituted space.
-    \sys_if_engine_luatex:T { \tl_set:Nn \l__hershey_word_space_tl { WordSpace=1.333333, } }
   }
 \use:e {
   \exp_not:N \setmainfont
     { HersheySerif-\l__hershey_weight_tl\l__hershey_extension_tl }
     [ \exp_not:V \l__hershey_path_option_tl
       \exp_not:V \l__hershey_original_feature_tl
-      \exp_not:V \l__hershey_word_space_tl
       BoldFont=HersheySerif-\l__hershey_bold_weight_tl\l__hershey_extension_tl ]
   \exp_not:N \setmathfont
     { HersheySerif-\l__hershey_weight_tl\l__hershey_extension_tl }

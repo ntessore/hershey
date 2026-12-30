@@ -6,7 +6,7 @@
   headheight=12pt,headsep=7.9pt,footskip=13.2pt
 ]{geometry}
 \usepackage{fontspec}
-\defaultfontfeatures+{RawFeature=+ss02, WordSpace=\ifdefined\directlua 1.333333\else 1\fi}
+\defaultfontfeatures+{RawFeature=+ss02}
 \setmainfont{HersheySerif-Medium.ttf}[
   UprightFeatures={LetterSpace=-4},
   Path=../fonts/ttf/,
@@ -17,7 +17,7 @@
 \makeatletter
 \newcommand{\ps@figureeight}{%
   \def\@oddhead{\hfil\figureeightheader\fontsize{12}{14}\selectfont
-    \spaceskip=7.3pt\relax The Rose Revived\hskip1.8pt\hfil}%
+    \spaceskip=0.5em\relax The Rose Revived\hskip1.8pt\hfil}%
   \def\@oddfoot{\hfil\normalfont\itshape\thepage\hfil}%
   \let\@evenhead\@oddhead
   \let\@evenfoot\@oddfoot
@@ -31,7 +31,7 @@
 \setlength{\parindent}{14.3pt}
 \hyphenpenalty=10000
 \frenchspacing
-\spaceskip=5pt plus 8pt minus 3pt\relax
+\spaceskip=0.5em plus 8pt minus 3pt\relax
 \tolerance=10000\relax
 
 \noindent

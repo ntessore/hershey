@@ -13,7 +13,7 @@
 \setmathfont{HersheySans-Regular.ttf}[Path=../fonts/ttf/, range=cal, RawFeature=+ss02]
 
 % All text families below use the historical spacing and punctuation.
-\defaultfontfeatures+{RawFeature=+ss02, WordSpace=\ifdefined\directlua 1.333333\else 1\fi}
+\defaultfontfeatures+{RawFeature=+ss02}
 \setmainfont{HersheySerif-Regular.ttf}[
   Path=../fonts/ttf/, ItalicFont=HersheySerif-Italic.ttf
 ]
@@ -31,9 +31,8 @@
 \begin{document}
 \setlength{\baselineskip}{19.4pt}
 \raggedright
-% Match the first row's word positions in the reference scan.
-{\spaceskip=\dimexpr\fontdimen2\font-0.30pt\relax
-The quick brown fox jumps over the lazy dog.}\\
+\spaceskip=0.5em\relax
+The quick brown fox jumps over the lazy dog.\\
 \textsf{The quick brown fox jumps over the lazy dog.}\\
 \textsansdisplay{The quick brown fox jumps over the lazy dog.}\\
 The quick brown fox jumps over the lazy dog.\\

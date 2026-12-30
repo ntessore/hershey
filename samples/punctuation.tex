@@ -18,14 +18,14 @@
   {\usefont{OT1}{#1}{m}{#2}\fontsize{10}{12}\selectfont
     \punctuationsample{\symbol{35}}{$-$}}%
 }
-\newcommand{\hersheysample}[2]{%
+\newcommand{\hersheysample}[3]{%
   {\fontspec[Path=../fonts/ttf/,#2]{#1.ttf}\fontsize{9.2}{11}\selectfont
-    \punctuationsample{\#}{−}}%
+    #3\punctuationsample{\#}{−}}%
 }
 \newcommand{\comparisonrow}[4]{%
   \rule[-7pt]{0pt}{23pt}\small\sffamily #1 &
-  \computermodernsample{#3}{#4} & \hersheysample{#2}{} &
-  \hersheysample{#2}{RawFeature=+ss02,WordSpace=\ifdefined\directlua 1.333333\else 1\fi} \\
+  \computermodernsample{#3}{#4} & \hersheysample{#2}{}{} &
+  \hersheysample{#2}{RawFeature=+ss02}{\spaceskip=0.5em\relax} \\
   \hline
 }
 \newcommand{\comparisonheading}[2]{%

@@ -36,11 +36,9 @@ trailing slash is optional. The default weights are `Regular` and `Bold`.
 Use the case-sensitive weight suffixes of the Hershey Serif fonts. The two
 weights apply to both text and the normal and bold math versions.
 
-The `original` option activates `ss02` and restores the 16-unit interword
-glue used in the historical specimens. Omit it to use the 12-unit space,
-short hyphen, and new number sign. If loading the fonts directly through
-`fontspec`, use `RawFeature=+ss02` and add `WordSpace=1.333333` with LuaLaTeX's
-default renderer.
+The `original` option activates `ss02`. With LuaLaTeX's default renderer,
+ordinary word spacing still uses the font's 12-unit default. The historical
+figures set the nominal word space to half an em in their TeX sources.
 
 Run `make -C samples punctuation` for a side-by-side proof of both settings
 at 9.2 pt against Computer Modern at 10 pt in `samples/build/punctuation.pdf`.

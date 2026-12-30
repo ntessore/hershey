@@ -8,7 +8,7 @@
 \usepackage[math-style=upright]{unicode-math}
 \setmainfont{HersheySerif-Regular.ttf}[
   Path=../fonts/ttf/, BoldFont=HersheySerif-Bold.ttf,
-  RawFeature=+ss02, WordSpace=\ifdefined\directlua 1.333333\else 1\fi
+  RawFeature=+ss02
 ]
 \setmathfont{HersheySerif-Regular.ttf}[Path=../fonts/ttf/, RawFeature=+ss02]
 \usepackage[ngerman]{babel}
@@ -16,6 +16,7 @@
 \newcommand{\tensorB}{\symfrak{B}}
 
 \begin{document}
+\spaceskip=0.5em plus\fontdimen3\font minus\fontdimen4\font\relax
 \begin{center}
 Einstein: Zur einheitlichen Feldtheorie
 \end{center}
