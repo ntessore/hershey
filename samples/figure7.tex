@@ -39,7 +39,8 @@ The quick brown fox jumps over the lazy dog.\\
 \textserifdisplay{The quick brown fox jumps over the lazy dog.}\\
 \textit{The quick brown fox jumps over the lazy dog.}\\
 \textit{The quick brown fox jumps over the lazy dog.}\\
-\textserifdisplay{\textit{The quick brown fox jumps over the lazy dog.}}\\
+% Allow the display italic row to fit the reference measure.
+\leavevmode\hbox to \linewidth{\spaceskip=0.5em minus 0.5pt \textserifdisplay{\textit{The quick brown fox jumps over the lazy dog.}}\hfil}\\
 \(\symcal{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \(\symscr{The\ quick\ brown\ fox\ jumps\ over\ the\ lazy\ dog}.\)\\
 \textsf{Θε υιχκ βρον οξ υμψ οερ ϑε λαζυ δογ.}\\
