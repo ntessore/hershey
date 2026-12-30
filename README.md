@@ -56,7 +56,8 @@ Greek letters, numerals, mathematical script letters, and other symbols.
 Hershey Serif is based on Hershey's Complex glyphs. The upright faces include
 Latin, Greek, and Cyrillic letters, numerals, mathematical script letters,
 and other symbols. The italic faces use the Complex Italic set for Latin
-letters.
+letters and map the Complex Greek glyphs at both standard Greek and
+mathematical code points. Both styles include ℓ (U+2113).
 
 ![Hershey Serif](figures/fonts/HersheySerif-Regular.png)
 
